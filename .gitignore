@@ -1,0 +1,12 @@
+# Ignore all files by default
+*
+
+# Allow directories so Git can traverse into subfolders
+!*/
+
+# Only include .tex and .pdf files
+!*.tex
+!*.pdf
+
+# Keep .gitignore itself tracked
+!.gitignore
