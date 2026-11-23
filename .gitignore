@@ -4,9 +4,20 @@
 # Allow directories so Git can traverse into subfolders
 !*/
 
-# Only include .tex and .pdf files
+# LaTeX files
 !*.tex
 !*.pdf
+
+# Allow screen project
+!screen/**
+screen/.pio/**
+screen/.vscode/**
+screen/.gemini/**
+screen/.agents/**
+screen/**/__pycache__/**
+screen/AGENTS.md
+screen/PROMPTS.md
+screen/PROMPT.md
 
 # Keep .gitignore itself tracked
 !.gitignore
