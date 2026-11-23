@@ -46,12 +46,10 @@
 \changefontsizes[23pt]{13pt}
 \usepackage{fancyhdr}
 \usepackage{tikz,tkz-tab}
-\usetikzlibrary{shapes.geometric, arrows}
+\usetikzlibrary{shapes.geometric, arrows, positioning}
 \usepackage[framemethod=TikZ]{mdframed}
 \usepackage{amsthm}
 \usepackage{xurl}
-\usepackage{commath}
-\usepackage{framed}
 \usepackage{commath}
 \usepackage{framed}
 \usepackage{enumitem}
@@ -100,9 +98,22 @@
 \fancyfoot[R]{\footnotesize \ttfamily {Trang {\thepage}/{\hypersetup{}\pageref{LastPage}}}}
 
 
+\setcounter{tocdepth}{2}
 \begin{document}
-\include{content/coverpage}
-\include{content/how_to_use}
-\include{content/members}
+\input{content/coverpage}
+\clearpage
+\input{content/members}
+\clearpage
 \tableofcontents
+\clearpage
+
+\input{content/chapter1_intro}
+\clearpage
+\input{content/chapter2_hardware}
+\clearpage
+\input{content/chapter3_software}
+\clearpage
+\input{content/chapter4_results}
+\clearpage
+\input{content/chapter5_conclusion}
 \end{document}

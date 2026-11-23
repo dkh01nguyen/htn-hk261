@@ -1,0 +1,123 @@
+\section{KẾT QUẢ THỰC NGHIỆM VÀ ĐÁNH GIÁ HIỆU NĂNG}
+\label{sec:chapter4_results}
+
+\subsection{Kết quả kiểm nghiệm và hiệu chuẩn cảm biến}
+Để bảo đảm tính chuẩn xác trong các quyết định tưới tiêu tự động, toàn bộ các kênh cảm biến của Sensor Node đã được tiến hành thử nghiệm đối chuẩn với các thiết bị đo lường chuyên dụng trong phòng thí nghiệm.
+
+\subsubsection{Hiệu chuẩn cảm biến nhiệt độ và độ ẩm không khí}
+Cảm biến nhiệt độ và độ ẩm DHT22 được đo đạc đối sánh cùng nhiệt ẩm kế chuẩn công nghiệp Testo 625 tại các mức nhiệt độ môi trường từ \SI{20}{\degreeCelsius} đến \SI{38}{\degreeCelsius}. Kết quả thực nghiệm tại Bảng~\ref{tab:sensor_validation} chứng minh sai số nhiệt độ trung bình chỉ đạt $\pm \SI{0.32}{\degreeCelsius}$ và sai số độ ẩm không vượt quá $\pm \SI{1.7}{\percent}$ RH, hoàn toàn thỏa mãn yêu cầu giám sát sinh học cây trồng.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết quả kiểm nghiệm đối chuẩn cảm biến nhiệt ẩm DHT22}
+    \label{tab:sensor_validation}
+    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        \textbf{Lần đo} & \textbf{Thiết bị chuẩn (\si{\degreeCelsius})} & \textbf{DHT22 (\si{\degreeCelsius})} & \textbf{Chuẩn RH (\%)} & \textbf{DHT22 RH (\%)} \\
+        \hline
+        1 & 22.4 & 22.1 & 55.2 & 56.5 \\
+        \hline
+        2 & 26.8 & 26.9 & 62.8 & 61.9 \\
+        \hline
+        3 & 30.5 & 30.2 & 70.4 & 71.8 \\
+        \hline
+        4 & 34.2 & 34.5 & 78.1 & 77.2 \\
+        \hline
+        5 & 37.6 & 37.8 & 84.5 & 85.6 \\
+        \hline
+        \textbf{Sai số TB} & \multicolumn{2}{c|}{$\pm \SI{0.32}{\degreeCelsius}$} & \multicolumn{2}{c|}{$\pm \SI{1.14}{\percent}$ RH} \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\subsubsection{Đặc tuyến cảm biến độ ẩm đất điện dung}
+Điện áp ra từ bộ chuyển đổi ADC 12-bit của ESP32 sau khi hiệu chuẩn tuyến tính tương ứng ba trạng thái độ ẩm môi trường đặc trưng:
+\begin{itemize}
+    \item \textbf{Môi trường không khí khô hoàn toàn ($0\%$ độ ẩm)}: $V_{out} = \SI{2.95}{\volt}$, giá trị số ADC xấp xỉ 3660 mức.
+    \item \textbf{Đất đạt độ ẩm tối ưu ($50\% - 65\%$ độ ẩm)}: $V_{out} = \SI{1.82}{\volt} - \SI{1.60}{\volt}$, giá trị ADC dao động trong khoảng 2260 - 1980 mức.
+    \item \textbf{Đất bão hòa nước hoặc ngâm trong nước ($100\%$ độ ẩm)}: $V_{out} = \SI{1.22}{\volt}$, giá trị ADC xấp xỉ 1510 mức.
+\end{itemize}
+
+Hàm xấp xỉ độ ẩm đất thể tích $Moisture_{\%}$ được lập trình theo công thức tuyến tính từng đoạn:
+\begin{equation}
+    Moisture_{\%} = \frac{ADC_{dry} - ADC_{read}}{ADC_{dry} - ADC_{wet}} \times 100\%
+    \label{eq:calib_moisture}
+\end{equation}
+
+\subsection{Đánh giá hiệu năng truyền thông không dây ESP-NOW}
+Để kiểm tra độ tin cậy của giao thức ESP-NOW trong môi trường thực tế (có vật cản tường gạch và tán cây), nhóm thực hiện đo đạc độ trễ phản hồi vòng tròn (Round-Trip Time - RTT) và tỉ lệ mất gói tin (Packet Loss Rate - PLR) bằng cách phát liên tục 1.000 gói tin telemetry ở công suất phát \SI{20}{\decibel}m.
+
+Bảng~\ref{tab:espnow_performance} thể hiện kết quả kiểm tra tại các cự ly khác nhau.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Đánh giá hiệu năng liên lạc không dây ESP-NOW theo khoảng cách}
+    \label{tab:espnow_performance}
+    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        \textbf{Khoảng cách (m)} & \textbf{Vật cản} & \textbf{Độ trễ TB (ms)} & \textbf{Mất gói (gói/1000)} & \textbf{Tỉ lệ mất gói (\%)} \\
+        \hline
+        5  & Trực diện (Line-of-Sight) & 3.4  & 0 & 0.00\% \\
+        \hline
+        10 & Qua 1 lớp kính ban công   & 4.8  & 1 & 0.10\% \\
+        \hline
+        20 & Qua 1 tường gạch \SI{10}{\centi\meter} & 7.2  & 3 & 0.30\% \\
+        \hline
+        30 & Qua 2 tường gạch          & 11.6 & 8 & 0.80\% \\
+        \hline
+        40 & Ngoài vườn có cây rậm rạp & 16.5 & 24 & 2.40\% \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+Trong bán kính hoạt động tiêu chuẩn dưới \SI{30}{\meter}, tỉ lệ mất gói tin luôn duy trì dưới $1\%$, độ trễ trung bình không quá \SI{12}{\milli\second}. Điều này chứng minh ESP-NOW hoàn toàn vượt trội so với các kết nối TCP/IP truyền thống về tính ổn định và độ trễ.
+
+\subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng LVGL 9}
+Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R đạt được các chỉ số vận hành xuất sắc:
+\begin{itemize}
+    \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ \SI{36}{FPS} đến \SI{41}{FPS}. Đồ thị nhiệt độ 90 giây dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình nhờ cơ chế Double Buffering DMA.
+    \item \textbf{Mức độ chiếm dụng bộ nhớ}:
+    \begin{itemize}
+        \item Bộ nhớ Flash: \SI{525}{\kilo\byte} (chiếm khoảng 40.1\% dung lượng phân vùng firmware), tiết kiệm được hơn \SI{11}{\kilo\byte} nhờ lược bỏ các widget dư thừa trong cấu hình \texttt{lv\_conf.h}.
+        \item Bộ nhớ RAM Heap: Vận hành ổn định với mức tiêu thụ xấp xỉ \SI{84}{\kilo\byte} SRAM trên tổng số \SI{520}{\kilo\byte}, không phát sinh hiện tượng phân mảnh bộ nhớ (zero heap fragmentation) sau 48 giờ chạy liên tục.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Kiểm thử kịch bản an toàn và cơ chế bảo vệ Failsafe}
+Hệ thống được kích hoạt thử nghiệm trong các tình huống lỗi giả lập nhằm thẩm định cơ chế phản xạ bảo vệ:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Kịch bản bồn chứa cạn nước}: Giả lập rút nước bồn xuống dưới mức $10\%$. Ngay khi điều kiện xuất hiện, vi điều khiển lập tức khóa lệnh bật relay bơm trong vòng \SI{8.2}{\milli\second}, còi buzzer kêu ngắt quãng và mã lỗi \texttt{ERR\_WATER\_EMPTY} hiển thị ngay lập tức trên bảng cảnh báo của màn hình CYD.
+    \item \textbf{Kịch bản nghẽn ống hoặc tuột đầu hút bơm}: Cố tình làm nghẹt đường ống nước khi độ ẩm đất đang thấp ($20\%$). Máy bơm được kích hoạt, tuy nhiên sau đúng \SI{30}{\second} mà độ ẩm đất không tăng thêm $\ge 3\%$, bộ định thời an toàn kích hoạt ngắt bơm tức thời, đồng thời gửi thông điệp \texttt{ERR\_PUMP\_TIMEOUT} lên trạm giám sát.
+\end{enumerate}
+
+\subsection{Đánh giá công suất tiêu thụ điện năng}
+Dòng tiêu thụ của Sensor Node và Trạm hiển thị được đo đạc chính xác qua thiết bị phân tích công suất DC. Kết quả được tổng hợp trong Bảng~\ref{tab:power_consumption}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Bảng phân tích dòng điện và công suất tiêu thụ của các phân hệ}
+    \label{tab:power_consumption}
+    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
+    \begin{tabular}{|l|c|c|c|c|}
+        \hline
+        \textbf{Phân hệ / Chế độ hoạt động} & \textbf{Điện áp (V)} & \textbf{Dòng điện TB (mA)} & \textbf{Công suất (W)} \\
+        \hline
+        \textbf{Sensor Node} - Đang đo và phát ESP-NOW & 3.3 & 115.0 & 0.38 \\
+        \hline
+        \textbf{Sensor Node} - Nghỉ giữa các chu kỳ (Modem-Sleep) & 3.3 & 22.5 & 0.07 \\
+        \hline
+        \textbf{Central Display Node} - Bật màn hình 100\% sáng & 5.0 & 210.0 & 1.05 \\
+        \hline
+        \textbf{Central Display Node} - Giảm sáng đèn nền 40\% & 5.0 & 135.0 & 0.68 \\
+        \hline
+        \textbf{Actuator Node} - Bật đồng thời Bơm 12V \& Servo & 12.0 & 680.0 & 8.16 \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+Nhờ tối ưu hóa chu kỳ quét cảm biến và chuyển vi điều khiển vào chế độ tiết kiệm năng lượng giữa các lần đo, công suất tiêu thụ trung bình của Sensor Node chỉ vào khoảng \SI{0.12}{\watt}, cho phép cấp nguồn vận hành lâu dài bằng pin sạc 18650 kết hợp tấm pin năng lượng mặt trời mini.

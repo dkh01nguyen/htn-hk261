@@ -1,0 +1,76 @@
+\section{MỞ ĐẦU VÀ YÊU CẦU HỆ THỐNG}
+\label{sec:chapter1_intro}
+
+\subsection{Đặt vấn đề và tính cấp thiết của đề tài}
+Trong những năm gần đây, nông nghiệp đô thị, mô hình trồng trọt trong nhà kính quy mô nhỏ và các khu vườn ban công gia đình ngày càng phát triển mạnh mẽ. Việc duy trì điều kiện sinh trưởng lý tưởng cho cây trồng đòi hỏi phải theo dõi liên tục nhiều thông số vi khí hậu phức tạp như nhiệt độ không khí, độ ẩm môi trường, độ ẩm đất và cường độ bức xạ quang học. Nếu thiếu nước, cây trồng sẽ héo rũ và suy giảm năng suất; ngược lại, nếu tưới quá mức hoặc độ ẩm đất quá cao, rễ cây dễ bị úng và nấm bệnh phát triển. 
+
+Tuy nhiên, phần lớn các hệ thống tưới truyền thống hiện nay hoạt động dựa trên cơ chế hẹn giờ cố định (timer-based), hoàn toàn độc lập với trạng thái sinh lý thực tế của đất và môi trường xung quanh. Điều này không những gây lãng phí tài nguyên nước và năng lượng mà còn tiềm ẩn nguy cơ làm hư hại cây trồng khi thời tiết biến động bất thường. Bên cạnh đó, các giải pháp nông nghiệp thông minh công nghiệp thường có chi phí đắt đỏ, cấu hình phức tạp và đòi hỏi hạ tầng mạng diện rộng liên tục (như kết nối Wi-Fi router hoặc mạng di động), dễ bị gián đoạn hoạt động khi mạng Internet gặp sự cố.
+
+Trước thực trạng đó, việc nghiên cứu và thiết kế một \textbf{Hệ thống giám sát và điều khiển vườn} ứng dụng công nghệ nhúng hiện đại là vô cùng cấp thiết. Hệ thống hướng đến giải pháp phân tán đa node (multi-node embedded architecture), tận dụng giao thức truyền thông không dây điểm-điểm tốc độ cao ESP-NOW, kết hợp giao diện đồ họa trực quan hiện đại LVGL 9 trên màn hình màu ESP32-3248S035R (CYD). Giải pháp này đảm bảo tính độc lập, khả năng hoạt động thời gian thực ổn định, tiết kiệm năng lượng và chi phí hợp lý.
+
+\subsection{Mục tiêu và phạm vi đề tài}
+\subsubsection{Mục tiêu tổng quát}
+Mục tiêu chính của đề tài là xây dựng một hệ thống nhúng hoàn chỉnh có khả năng giám sát tự động các chỉ số vi khí hậu và độ ẩm đất, thực hiện thuật toán điều khiển tưới tiêu thông minh, đồng thời cung cấp giao diện hiển thị chuyên nghiệp với đồ thị thời gian thực và nhật ký cảnh báo an toàn.
+
+\subsubsection{Mục tiêu kỹ thuật cụ thể}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Thu thập dữ liệu cảm biến chính xác}: Thu thập các đại lượng vật lý gồm nhiệt độ không khí (\si{\degreeCelsius}), độ ẩm tương đối (\%), độ ẩm thể tích đất (\%), cường độ ánh sáng (\si{\lux}) và mực nước dự trữ trong bồn.
+    \item \textbf{Truyền thông không dây cự ly ngắn tin cậy}: Thiết kế và hiện thực giao thức truyền dữ liệu telemetry giữa Node cảm biến và Trạm hiển thị qua ESP-NOW với độ trễ thấp ($< \SI{50}{\milli\second}$) và không cần định tuyến qua access point trung gian.
+    \item \textbf{Giao diện hiển thị trực quan (HMI)}: Phát triển giao diện người dùng trên màn hình màu 3.5 inch (ST7796) sử dụng thư viện đồ họa LVGL phiên bản 9, bao gồm đồ thị nhiệt độ 90 giây gần nhất, đồng hồ đo (gauge) độ ẩm/ánh sáng và bảng hiển thị 5 cảnh báo gần nhất.
+    \item \textbf{Thuật toán điều khiển đóng-cắt thông minh}: Áp dụng thuật toán điều khiển trễ (Hysteresis Control) để chống hiện tượng dao động đóng/ngắt liên tục máy bơm, kết hợp cơ chế bảo vệ chạy khô (Dry-Run Protection) tự động ngắt tải khi bồn cạn nước hoặc xảy ra sự cố nghẽn ống dẫn.
+    \item \textbf{Tối ưu hóa tài nguyên phần cứng}: Thiết kế phần mềm chạy trên nền tảng hệ điều hành thời gian thực FreeRTOS, phân bổ bộ nhớ động hợp lý, hạn chế tối đa rò rỉ bộ nhớ (memory fragmentation).
+\end{enumerate}
+
+\subsubsection{Phạm vi giới hạn của đề tài}
+\begin{itemize}
+    \item Hệ thống được thử nghiệm trong không gian mô phỏng vườn thông minh bán tự nhiên hoặc chậu cây thí nghiệm trong nhà.
+    \item Nguồn cấp chính cho hệ thống sử dụng nguồn điện chuyển mạch \SI{12}{\volt} DC kết hợp các mạch hạ áp DC-DC cách ly.
+    \item Giao tiếp giữa các node được định hướng tối ưu trong bán kính hoạt động trực tiếp từ 20 đến 30 mét.
+\end{itemize}
+
+\subsection{Tổng quan kiến trúc hệ thống đa node}
+Hệ thống được thiết kế theo cấu trúc mạng phân tán gồm ba phân hệ chính:
+\begin{enumerate}[label=\textbf{\alph*)}]
+    \item \textbf{Node cảm biến (Sensor Node)}: Đóng vai trò là thiết bị đầu cuối đặt trực tiếp tại khu vực cây trồng, định kỳ quét tín hiệu tương tự (ADC) và tín hiệu số (I2C, Single-bus) từ các cảm biến, đóng gói dữ liệu và phát quảng bá gói tin telemetry.
+    \item \textbf{Trạm giám sát và hiển thị trung tâm (Central Display Station)}: Sử dụng bo mạch ESP32-3248S035R (thường gọi là CYD - Cheap Yellow Display) tích hợp vi xử lý ESP32 và màn hình TFT LCD 3.5 inch. Trạm đóng vai trò làm điểm hội tụ dữ liệu, xử lý gói tin và kết xuất đồ họa lên màn hình với tốc độ khung hình mượt mà.
+    \item \textbf{Node cơ cấu chấp hành (Actuator Node)}: Nhận lệnh kích hoạt từ bộ điều khiển trung tâm hoặc tích hợp trực tiếp trên mạch phân phối để vận hành máy bơm nước mini, van điện từ tưới nhỏ giọt, động cơ servo mở/đóng mái che mưa và hệ thống đèn LED quang phổ.
+\end{enumerate}
+
+\subsection{Phân tích yêu cầu hệ thống (System Requirements Specification)}
+
+\subsubsection{Yêu cầu chức năng (Functional Requirements - FR)}
+Các yêu cầu chức năng cốt lõi của hệ thống được tổng hợp trong Bảng~\ref{tab:functional_req}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Bảng đặc tả yêu cầu chức năng của hệ thống}
+    \label{tab:functional_req}
+    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
+    \begin{tabular}{|c|m{4.5cm}|m{10cm}|}
+        \hline
+        \textbf{Mã YC} & \textbf{Tên chức năng} & \textbf{Mô tả chi tiết} \\
+        \hline
+        \textbf{FR-01} & Đo đạc đa thông số vi khí hậu & Hệ thống phải định kỳ (mỗi \SI{2}{\second}) đọc giá trị nhiệt độ, độ ẩm môi trường từ DHT22/AHT10, cường độ sáng từ BH1750 và độ ẩm đất từ cảm biến điện dung. \\
+        \hline
+        \textbf{FR-02} & Truyền tin không dây ESP-NOW & Sensor Node đóng gói dữ liệu telemetry vào cấu trúc nhị phân chuẩn và gửi đến Display Node qua giao thức ESP-NOW với cơ chế xác nhận gói tin. \\
+        \hline
+        \textbf{FR-03} & Hiển thị trực quan Dashboard & Trạm hiển thị phải vẽ đường biểu diễn nhiệt độ trong 90 giây gần nhất, hiển thị hai đồng hồ đo gauge (độ ẩm đất, ánh sáng) và bảng 5 thông báo cảnh báo mới nhất. \\
+        \hline
+        \textbf{FR-04} & Điều khiển tưới tự động (Hysteresis) & Máy bơm tự động bật khi độ ẩm đất giảm xuống dưới ngưỡng dưới ($TH_{low} = 30\%$) và tự động tắt khi độ ẩm đạt ngưỡng trên ($TH_{high} = 65\%$). \\
+        \hline
+        \textbf{FR-05} & Cơ chế an toàn chống chạy khô & Hệ thống tự động khóa bơm và kích hoạt còi/báo động trên màn hình nếu mực nước bồn chứa $< \SI{10}{\percent}$ hoặc thời gian bơm liên tục vượt quá \SI{30}{\second} mà độ ẩm đất không cải thiện. \\
+        \hline
+        \textbf{FR-06} & Đóng mở mái che tự động & Tự động kích hoạt động cơ servo quay góc \ang{90} để kéo mái che khi cảm biến phát hiện trời mưa hoặc cường độ nắng vượt quá ngưỡng nguy hại. \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\subsubsection{Yêu cầu phi chức năng (Non-Functional Requirements - NFR)}
+Hệ thống nhúng phải đáp ứng các chỉ tiêu chất lượng nghiêm ngặt:
+\begin{itemize}
+    \item \textbf{NFR-01 (Tính thời gian thực - Real-time Performance)}: Độ trễ kể từ khi cảm biến đo đạc đến khi hiển thị kết quả trên màn hình LCD không vượt quá \SI{100}{\milli\second}. Chu kỳ phản ứng ngắt an toàn của bơm nước dưới \SI{20}{\milli\second}.
+    \item \textbf{NFR-02 (Tần số quét màn hình - Refresh Rate)}: Giao diện đồ họa LVGL 9 phải duy trì tốc độ khung hình từ \SI{30}{FPS} đến \SI{45}{FPS}, không bị giật xé hình ảnh (tearing) khi cập nhật đồ thị động.
+    \item \textbf{NFR-03 (Độ bền và tính ổn định)}: Hệ thống có khả năng vận hành liên tục 24/7 mà không xảy ra hiện tượng treo vi điều khiển nhờ cơ chế giám sát phần cứng Watchdog Timer (WDT).
+    \item \textbf{NFR-04 (Tính thẩm mỹ và công thái học)}: Giao diện người dùng tuân thủ bảng màu hiện đại (\texttt{\#47F7FF}, \texttt{\#47FFC9}, \texttt{\#47BDFF}, \texttt{\#0053FF}), widget bo góc mềm mại 20~px, biểu tượng nhận diện trực quan cho từng đại lượng đo.
+\end{itemize}

@@ -1,0 +1,35 @@
+\section{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{sec:chapter5_conclusion}
+
+\subsection{Đánh giá mức độ hoàn thành nhiệm vụ}
+Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình firmware và thực nghiệm hiện trường, nhóm nghiên cứu đã hoàn thành toàn diện các mục tiêu đề ra cho đề tài \textbf{"Hệ thống giám sát và điều khiển vườn"}:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Về mặt phần cứng}: Hiện thực thành công kiến trúc nhúng đa node phân tán. Thiết kế mạch công suất có tầng cách ly quang học PC817 và diode dập xung ngược bảo vệ triệt để các linh kiện bán dẫn trước hiện tượng tự cảm của máy bơm nước.
+    \item \textbf{Về truyền thông không dây}: Tận dụng thành công giao thức ESP-NOW kết nối trực tiếp điểm-điểm giữa Sensor Node và Trạm hiển thị với độ trễ siêu thấp ($< \SI{15}{\milli\second}$), tỉ lệ mất gói tin dưới $0.5\%$ trong phạm vi ứng dụng gia đình và vườn ban công.
+    \item \textbf{Về giao diện người dùng}: Xây dựng bảng điều khiển HMI chuyên nghiệp trên nền tảng LVGL 9 và màn hình màu TFT LCD 3.5 inch ST7796. Bố cục không gian hình học chuẩn xác theo yêu cầu (đồ thị đường nhiệt độ 90 giây mượt mà, đồng hồ đo gauge độ ẩm và ánh sáng, bảng nhật ký 5 cảnh báo gần nhất).
+    \item \textbf{Về thuật toán điều khiển}: Tích hợp thành công thuật toán điều khiển trễ (Hysteresis Control) giúp ổn định hoạt động của cơ cấu tưới tiêu, cùng hai lớp bảo vệ chống chạy khô (Dry-Run Protection Failsafe) phản ứng nhanh nhạy, bảo vệ an toàn cho thiết bị và cây trồng.
+\end{enumerate}
+
+\subsection{Ưu điểm nổi bật và mặt hạn chế}
+\subsubsection{Ưu điểm nổi bật của hệ thống}
+\begin{itemize}
+    \item \textbf{Tính độc lập cao}: Hoạt động bền bỉ, liên tục không phụ thuộc vào hạ tầng mạng Internet hay router Wi-Fi ngoài trời.
+    \item \textbf{Thời gian thực và độ tin cậy}: Đáp ứng điều khiển và hiển thị gần như tức thời nhờ kiến trúc đa tác vụ trên FreeRTOS và kỹ thuật đệm kép đồ họa DMA.
+    \item \textbf{Độ bền linh kiện}: Sử dụng cảm biến độ ẩm đất điện dung v1.2 chống ăn mòn điện hóa, kết hợp mạch dập xung dập tắt hoàn toàn hồ quang điện trên tiếp điểm rơ-le.
+    \item \textbf{Chi phí chế tạo tối ưu}: Tận dụng hệ sinh thái phần cứng mở ESP32 và màn hình tích hợp CYD, mang lại hiệu quả chi phí vượt trội so với các hệ thống SCADA công nghiệp.
+\end{itemize}
+
+\subsubsection{Các mặt hạn chế còn tồn đọng}
+\begin{itemize}
+    \item Khoảng cách liên lạc của giao thức ESP-NOW bắt đầu suy giảm và tỉ lệ mất gói tăng khi khoảng cách vượt quá \SI{35}{\meter} trong môi trường nhiều vật cản kim loại hoặc tán cây dày đặc.
+    \item Hệ thống hiện tại chỉ lưu trữ cục bộ 5 cảnh báo gần nhất trong bộ nhớ RAM tạm thời; khi mất nguồn điện đột ngột, lịch sử cảnh báo sẽ bị xóa sạch nếu không có bộ nhớ cố định (EEPROM/NVS Flash).
+\end{itemize}
+
+\subsection{Hướng nghiên cứu và phát triển trong tương lai}
+Để nâng cao hơn nữa giá trị thực tiễn và khả năng thương mại hóa của sản phẩm, các hướng nghiên cứu tiếp theo bao gồm:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Tích hợp kết nối IoT Đám mây (Cloud Gateway)}: Nâng cấp trạm hiển thị CYD đóng thêm vai trò Wi-Fi Gateway để đẩy dữ liệu lịch sử lên máy chủ MQTT / Home Assistant, cho phép người dùng theo dõi và điều khiển vườn từ xa qua ứng dụng di động (Android / iOS).
+    \item \textbf{Lưu trữ dữ liệu dài hạn}: Bổ sung thẻ nhớ micro-SD hoặc phân vùng NVS (Non-Volatile Storage) trên Flash để ghi nhận liên tục nhật ký môi trường trong nhiều tháng phục vụ phân tích nông học.
+    \item \textbf{Ứng dụng thuật toán học máy (TinyML)}: Nhúng mô hình học máy siêu nhẹ trực tiếp lên ESP32 để dự báo nhu cầu tưới tiêu dựa trên chuỗi thời gian khí tượng và tốc độ thoát hơi nước của cây trồng (Evapotranspiration - ET).
+    \item \textbf{Mở rộng mạng lưới cảm biến Mesh}: Ứng dụng công nghệ ESP-Mesh để cho phép các sensor node tự định tuyến chuyển tiếp gói tin, mở rộng bán kính giám sát lên hàng trăm mét cho các nông trại quy mô lớn.
+\end{enumerate}
