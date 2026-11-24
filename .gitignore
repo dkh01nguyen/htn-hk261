@@ -19,5 +19,36 @@ screen/AGENTS.md
 screen/PROMPTS.md
 screen/PROMPT.md
 
+# Allow leaf project
+!leaf/**
+leaf/.agents/**
+leaf/.claude/**
+leaf/.codex/**
+leaf/.gemini/**
+leaf/.github/**
+leaf/.vscode/**
+leaf/firmware/.vscode/*
+!leaf/firmware/.vscode/extensions.json
+leaf/**/.pio/**
+leaf/**/__pycache__/**
+leaf/**/*.code-workspace
+leaf/AGENTS.md
+leaf/CLAUDE.md
+leaf/GEMINI.md
+leaf/PROMPTS.md
+leaf/PROMPT.md
+leaf/[Dd]ocs/SERVER.md
+leaf/[Bb]uild/**
+leaf/[Cc]ache/**
+leaf/[Dd]estop.ini
+leaf/[Ll]og/**
+leaf/[Ll]ogs/**
+leaf/[Ss]cratch/**
+leaf/[Ss]cratches/**
+leaf/[Tt]emp/**
+leaf/[Tt]mp/**
+leaf/firmware/sdkconfig.esp32dev
+leaf/firmware/sdkconfig.esp32dev_mock
+
 # Keep .gitignore itself tracked
 !.gitignore

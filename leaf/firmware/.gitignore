@@ -1,0 +1,5 @@
+.pio
+.vscode/*
+!.vscode/extensions.json
+sdkconfig.esp32dev
+sdkconfig.esp32dev_mock
