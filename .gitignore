@@ -32,7 +32,7 @@ leaf/firmware/.vscode/*
 leaf/**/.pio/**
 leaf/**/__pycache__/**
 leaf/**/*.code-workspace
-!leaf/AGENTS.md
+leaf/AGENTS.md
 leaf/CLAUDE.md
 leaf/GEMINI.md
 leaf/PROMPTS.md
@@ -49,6 +49,11 @@ leaf/[Tt]emp/**
 leaf/[Tt]mp/**
 leaf/firmware/sdkconfig.esp32dev
 leaf/firmware/sdkconfig.esp32dev_mock
+
+# Allow presentation slide
+!presentation/**
+presentation/~*.pptx
+presentation/~*.pdf
 
 # Keep .gitignore itself tracked
 !.gitignore
