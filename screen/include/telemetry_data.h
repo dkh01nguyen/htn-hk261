@@ -15,7 +15,7 @@ extern "C" {
 
 // -- Wi-Fi & MQTT Default Configuration --------------------------------
 #ifndef DEFAULT_WIFI_SSID
-#define DEFAULT_WIFI_SSID       "Wokwi-GUEST"
+#define DEFAULT_WIFI_SSID       ""
 #endif
 
 #ifndef DEFAULT_WIFI_PASS

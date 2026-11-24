@@ -1,6 +1,6 @@
-﻿/**
+/**
  * @file mqtt_receiver.cpp
- * @brief Thread-safe Wi-Fi & MQTT Subscriber Implementation for Smart Garden Display.
+ * @brief Thread-safe Wi-Fi & MQTT Subscriber Implementation with Deep Network Diagnostics.
  * Conforms to leaf/docs/MQTT_API.md specification.
  */
 
@@ -10,13 +10,22 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <mqtt_client.h>
-#include <esp_crt_bundle.h>
+
 #include <cstring>
 #include <cstdlib>
 #include <cctype>
 
-#define MQTT_QUEUE_LEN          16
-#define MQTT_RECONNECT_INTERVAL 10000
+#define MQTT_QUEUE_LEN 16
+
+// Native ESP-IDF certificate bundle attach function from libmbedtls.a
+// Exactly matches leaf/firmware/src/services/mqtt_gateway.cpp
+extern "C" esp_err_t esp_crt_bundle_attach(void *conf);
+
+static bool is_tls_uri(const char *uri)
+{
+    if (!uri) return false;
+    return (strncmp(uri, "wss://", 6) == 0 || strncmp(uri, "mqtts://", 8) == 0);
+}
 
 static QueueHandle_t s_mqtt_queue = NULL;
 static esp_mqtt_client_handle_t s_mqtt_client = NULL;
@@ -24,7 +33,10 @@ static CommConnectionState s_conn_state = CONN_STATE_DISCONNECTED;
 
 static char s_local_ip[20] = {0};
 static char s_client_id[40] = {0};
-static uint32_t s_last_wifi_check_ms = 0;
+static char s_diag_str[64] = "WiFi: Initializing...";
+static uint32_t s_last_diag_tick_ms = 0;
+
+static void start_or_reconnect_mqtt(void);
 
 // -- Safe Zero-Allocation JSON Extraction Helpers -----------------------
 
@@ -46,10 +58,10 @@ static bool parse_json_string(const char *json, const char *key, char *out, size
 {
     const char *pos = find_json_key(json, key);
     if (!pos || *pos != '"') return false;
-    pos++; // Skip opening quote
+    pos++;
     size_t i = 0;
     while (*pos && *pos != '"' && (i + 1) < max_len) {
-        if (*pos == '\\' && *(pos + 1)) pos++; // Skip escape
+        if (*pos == '\\' && *(pos + 1)) pos++;
         out[i++] = *pos++;
     }
     out[i] = '\0';
@@ -123,9 +135,7 @@ static void process_telemetry_payload(const char *topic, const char *payload)
     pkt.co2_valid = true;
     pkt.th_valid = true;
 
-    // 1. Extract Node ID from JSON or topic
     if (!parse_json_string(payload, "node_id", pkt.node_id, sizeof(pkt.node_id))) {
-        // Fallback: extract from topic "miotGarden/<node_id>/telemetry"
         const char *first_slash = strchr(topic, '/');
         if (first_slash) {
             const char *second_slash = strchr(first_slash + 1, '/');
@@ -141,18 +151,15 @@ static void process_telemetry_payload(const char *topic, const char *payload)
         strncpy(pkt.node_id, "node_unknown", sizeof(pkt.node_id) - 1);
     }
 
-    // 2. Parse sensor readings conforming to leaf/docs/MQTT_API.md
     parse_json_uint32(payload, "uptime_s", &pkt.uptime_s);
     parse_json_int32(payload, "rssi", &pkt.rssi);
     parse_json_uint16(payload, "co2_ppm", &pkt.co2_ppm);
     parse_json_float(payload, "temperature_c", &pkt.temperature);
     parse_json_float(payload, "humidity_rh", &pkt.humidity);
 
-    // 3. Sensor validity flags
     parse_json_bool(payload, "co2", &pkt.co2_valid);
     parse_json_bool(payload, "th", &pkt.th_valid);
 
-    // 4. Derive alerts from health flags and measurement thresholds (in English)
     if (!pkt.co2_valid) {
         pkt.alert_code = 3;
         snprintf(pkt.alert_msg, sizeof(pkt.alert_msg), "CO2 Sensor Modbus Fault");
@@ -173,7 +180,6 @@ static void process_telemetry_payload(const char *topic, const char *payload)
         pkt.alert_msg[0] = '\0';
     }
 
-    // 5. Enqueue into FreeRTOS Queue
     if (s_mqtt_queue) {
         xQueueSend(s_mqtt_queue, &pkt, 0);
     }
@@ -192,14 +198,12 @@ static void process_status_payload(const char *topic, const char *payload)
     bool online = false;
     if (parse_json_bool(payload, "online", &online)) {
         if (!online) {
-            // Last Will and Testament received
             pkt.alert_code = 4;
             snprintf(pkt.alert_msg, sizeof(pkt.alert_msg), "Node %s Offline (LWT)", pkt.node_id);
             if (s_mqtt_queue) {
                 xQueueSend(s_mqtt_queue, &pkt, 0);
             }
         } else {
-            // Node came online
             char ip[20] = {0};
             parse_json_string(payload, "ip", ip, sizeof(ip));
             pkt.alert_code = 0;
@@ -226,29 +230,32 @@ static void mqtt_event_handler(void *handler_args,
 
     switch ((esp_mqtt_event_id_t)event_id) {
     case MQTT_EVENT_CONNECTED: {
-        Serial.println("[MQTT] Connected to Broker!");
+        Serial.println("\n[MQTT] >>> CONNECTED TO BROKER SUCCESSFULLY! <<<");
         s_conn_state = CONN_STATE_MQTT_CONNECTED;
+        snprintf(s_diag_str, sizeof(s_diag_str), "MQTT: Online");
 
-        // Subscribe to <base>/+/telemetry
         char sub_telemetry[64];
         snprintf(sub_telemetry, sizeof(sub_telemetry), "%s/+/telemetry", DEFAULT_MQTT_BASE_TOPIC);
         int msg_id1 = esp_mqtt_client_subscribe(client, sub_telemetry, 0);
-        Serial.printf("[MQTT] Subscribed to %s (msg_id=%d)\n", sub_telemetry, msg_id1);
+        Serial.printf("[MQTT] Subscribed to %s (id=%d)\n", sub_telemetry, msg_id1);
 
-        // Subscribe to <base>/+/status
         char sub_status[64];
         snprintf(sub_status, sizeof(sub_status), "%s/+/status", DEFAULT_MQTT_BASE_TOPIC);
         int msg_id2 = esp_mqtt_client_subscribe(client, sub_status, 1);
-        Serial.printf("[MQTT] Subscribed to %s (msg_id=%d)\n", sub_status, msg_id2);
+        Serial.printf("[MQTT] Subscribed to %s (id=%d)\n", sub_status, msg_id2);
         break;
     }
     case MQTT_EVENT_DISCONNECTED:
         Serial.println("[MQTT] Disconnected from Broker!");
-        s_conn_state = (WiFi.status() == WL_CONNECTED) ? CONN_STATE_WIFI_CONNECTED : CONN_STATE_DISCONNECTED;
+        if (WiFi.status() == WL_CONNECTED) {
+            s_conn_state = CONN_STATE_MQTT_CONNECTING;
+            snprintf(s_diag_str, sizeof(s_diag_str), "MQTT: Reconnecting...");
+        } else {
+            s_conn_state = CONN_STATE_DISCONNECTED;
+        }
         break;
 
     case MQTT_EVENT_DATA: {
-        // Safe null-terminated copy of topic and payload
         char topic_str[96];
         size_t t_len = (size_t)event->topic_len;
         if (t_len >= sizeof(topic_str)) t_len = sizeof(topic_str) - 1;
@@ -277,53 +284,113 @@ static void mqtt_event_handler(void *handler_args,
     }
 }
 
+// -- Wi-Fi Event Handler -----------------------------------------------
+static void on_wifi_event(WiFiEvent_t event, WiFiEventInfo_t info)
+{
+    switch (event) {
+    case ARDUINO_EVENT_WIFI_STA_START:
+        Serial.println("[WIFI EVENT] STA started. Connecting to AP...");
+        break;
+
+    case ARDUINO_EVENT_WIFI_STA_CONNECTED:
+        Serial.printf("[WIFI EVENT] Associated with '%s' (Channel %d). Requesting DHCP IP...\n",
+                      DEFAULT_WIFI_SSID, WiFi.channel());
+        snprintf(s_diag_str, sizeof(s_diag_str), "WiFi: DHCP Requesting IP...");
+        s_conn_state = CONN_STATE_WIFI_CONNECTING;
+        break;
+
+    case ARDUINO_EVENT_WIFI_STA_GOT_IP: {
+        String ip = WiFi.localIP().toString();
+        strncpy(s_local_ip, ip.c_str(), sizeof(s_local_ip) - 1);
+        s_local_ip[sizeof(s_local_ip) - 1] = '\0';
+
+        Serial.println("=================================================");
+        Serial.printf("[WIFI EVENT] Connected! IP: %s, RSSI: %d dBm\n", s_local_ip, WiFi.RSSI());
+        Serial.println("=================================================");
+
+        // Sync SNTP clock so TLS certificate validity checks succeed
+        configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
+
+        s_conn_state = CONN_STATE_WIFI_CONNECTED;
+        snprintf(s_diag_str, sizeof(s_diag_str), "WiFi: OK -> Connecting MQTT...");
+
+        start_or_reconnect_mqtt();
+        break;
+    }
+
+    case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {
+        uint8_t reason = info.wifi_sta_disconnected.reason;
+        s_local_ip[0] = '\0';
+        s_conn_state = CONN_STATE_DISCONNECTED;
+        Serial.printf("[WIFI EVENT] Disconnected! Reason code: %u\n", reason);
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+static void start_or_reconnect_mqtt(void)
+{
+    if (s_mqtt_client == NULL) {
+        esp_mqtt_client_config_t mqtt_cfg;
+        memset(&mqtt_cfg, 0, sizeof(mqtt_cfg));
+        mqtt_cfg.uri = DEFAULT_MQTT_URI;
+        mqtt_cfg.client_id = s_client_id;
+        mqtt_cfg.buffer_size = 2048;
+        mqtt_cfg.keepalive = 60;
+
+        // Attach Mozilla/Let's Encrypt CA bundle matching leaf/firmware/src/services/mqtt_gateway.cpp
+        if (is_tls_uri(DEFAULT_MQTT_URI)) {
+            mqtt_cfg.crt_bundle_attach = esp_crt_bundle_attach;
+            // Preserving skip_cert_common_name_check = false allows ESP-TLS to send SNI (mbedtls_ssl_set_hostname)
+            mqtt_cfg.skip_cert_common_name_check = false;
+            Serial.println("[MQTT] TLS enabled with esp_crt_bundle_attach & SNI (matching leaf node)");
+        }
+
+        s_mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
+        if (!s_mqtt_client) {
+            Serial.println("[MQTT] esp_mqtt_client_init failed!");
+            s_conn_state = CONN_STATE_ERROR;
+            return;
+        }
+
+        esp_mqtt_client_register_event(s_mqtt_client, (esp_mqtt_event_id_t)ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+        esp_mqtt_client_start(s_mqtt_client);
+        Serial.printf("[MQTT] Client started targeting URI: %s\n", DEFAULT_MQTT_URI);
+    } else {
+        Serial.println("[MQTT] Reconnecting to broker...");
+        esp_mqtt_client_reconnect(s_mqtt_client);
+    }
+}
+
 // -- Public Interface --------------------------------------------------
 
 bool mqtt_receiver_init(void)
 {
-    // 1. Create FreeRTOS queue
     s_mqtt_queue = xQueueCreate(MQTT_QUEUE_LEN, sizeof(SmartGardenPacket));
     if (!s_mqtt_queue) {
         Serial.println("[MQTT] Failed to create queue!");
         return false;
     }
 
-    // 2. Generate Client ID with factory MAC
     uint8_t mac[6];
     WiFi.macAddress(mac);
     snprintf(s_client_id, sizeof(s_client_id), "miotGarden-display-%02x%02x", mac[4], mac[5]);
-    Serial.printf("[MQTT] Client ID: %s\n", s_client_id);
+    Serial.printf("[SYSTEM] Display Client ID: %s\n", s_client_id);
 
-    // 3. Connect to Wi-Fi Station
+    WiFi.onEvent(on_wifi_event);
+
     WiFi.mode(WIFI_STA);
-    WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
+    WiFi.setSleep(false);
+    WiFi.setAutoReconnect(true);
+
+    snprintf(s_diag_str, sizeof(s_diag_str), "WiFi: Connecting to '%s'...", DEFAULT_WIFI_SSID);
     s_conn_state = CONN_STATE_WIFI_CONNECTING;
-    Serial.printf("[WIFI] Connecting to '%s'...\n", DEFAULT_WIFI_SSID);
+    Serial.printf("[WIFI] Connecting to SSID: '%s'...\n", DEFAULT_WIFI_SSID);
 
-    // 4. Configure esp_mqtt_client
-    esp_mqtt_client_config_t mqtt_cfg;
-    memset(&mqtt_cfg, 0, sizeof(mqtt_cfg));
-    mqtt_cfg.uri = DEFAULT_MQTT_URI;
-    mqtt_cfg.client_id = s_client_id;
-    mqtt_cfg.buffer_size = 2048;
-    mqtt_cfg.keepalive = 60;
-
-    // Attach Mozilla TLS CA bundle if using WSS or MQTTS
-    if (strncmp(DEFAULT_MQTT_URI, "wss://", 6) == 0 || strncmp(DEFAULT_MQTT_URI, "mqtts://", 8) == 0) {
-        mqtt_cfg.crt_bundle_attach = arduino_esp_crt_bundle_attach;
-        Serial.println("[MQTT] Attached esp_crt_bundle for TLS validation");
-    }
-
-    s_mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
-    if (!s_mqtt_client) {
-        Serial.println("[MQTT] esp_mqtt_client_init failed!");
-        s_conn_state = CONN_STATE_ERROR;
-        return false;
-    }
-
-    esp_mqtt_client_register_event(s_mqtt_client, (esp_mqtt_event_id_t)ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
-    esp_mqtt_client_start(s_mqtt_client);
-    Serial.printf("[MQTT] Client started targeting URI: %s\n", DEFAULT_MQTT_URI);
+    WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
 
     return true;
 }
@@ -347,22 +414,16 @@ bool mqtt_receiver_is_connected(void)
 void mqtt_receiver_tick(void)
 {
     uint32_t now = millis();
-    if (now - s_last_wifi_check_ms > 2000) {
-        s_last_wifi_check_ms = now;
-        if (WiFi.status() == WL_CONNECTED) {
-            if (s_local_ip[0] == '\0') {
-                String ip = WiFi.localIP().toString();
-                strncpy(s_local_ip, ip.c_str(), sizeof(s_local_ip) - 1);
-                Serial.printf("[WIFI] Connected! IP: %s, RSSI: %d dBm\n", s_local_ip, WiFi.RSSI());
-                if (s_conn_state < CONN_STATE_WIFI_CONNECTED) {
-                    s_conn_state = CONN_STATE_WIFI_CONNECTED;
-                }
+    if (now - s_last_diag_tick_ms > 4000) {
+        s_last_diag_tick_ms = now;
+        wl_status_t st = WiFi.status();
+        if (st == WL_CONNECTED) {
+            if (s_conn_state == CONN_STATE_WIFI_CONNECTED && s_mqtt_client) {
+                esp_mqtt_client_reconnect(s_mqtt_client);
             }
-        } else {
-            s_local_ip[0] = '\0';
-            if (s_conn_state != CONN_STATE_WIFI_CONNECTING) {
-                s_conn_state = CONN_STATE_DISCONNECTED;
-            }
+        } else if (st != WL_CONNECTED && s_conn_state != CONN_STATE_WIFI_CONNECTING) {
+            Serial.printf("[WIFI MONITOR] Reconnecting WiFi.begin('%s')...\n", DEFAULT_WIFI_SSID);
+            WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
         }
     }
 }
@@ -375,4 +436,9 @@ const char *mqtt_receiver_get_ip_str(void)
 int8_t mqtt_receiver_get_wifi_rssi(void)
 {
     return (int8_t)WiFi.RSSI();
+}
+
+const char *mqtt_receiver_get_diagnostic_str(void)
+{
+    return s_diag_str;
 }

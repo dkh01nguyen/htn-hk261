@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <time.h>
 
 // -- Widget References -------------------------------------------------
 static lv_obj_t *chart_temp = NULL;
@@ -24,6 +25,7 @@ static lv_obj_t *lbl_co2_val = NULL;
 
 static lv_obj_t *lbl_alert_rows[MAX_RECENT_ALERTS];
 static lv_obj_t *lbl_conn_status = NULL;
+static lv_obj_t *lbl_clock = NULL;
 
 // -- Internal State ----------------------------------------------------
 static float    s_latest_temp = 25.0f;
@@ -203,7 +205,7 @@ static void build_alert_card(lv_obj_t *parent)
     lv_obj_set_style_pad_row(card, 4, 0);
     lv_obj_set_scrollable(card, false);
 
-    // Header: Title Left + MQTT Status Right
+    // Header: Title Left + Live Connection Diagnostics Right
     lv_obj_t *header = lv_obj_create(card);
     lv_obj_set_size(header, 456, 22);
     lv_obj_set_style_bg_opa(header, LV_OPA_TRANSP, 0);
@@ -214,12 +216,28 @@ static void build_alert_card(lv_obj_t *parent)
     lv_obj_set_scrollable(header, false);
 
     lv_obj_t *lbl_title = lv_label_create(header);
-    lv_label_set_text(lbl_title, LV_SYMBOL_WARNING " SYSTEM ALERT LOG (RECENT 5)");
+    lv_label_set_text(lbl_title, LV_SYMBOL_WARNING " SYSTEM ALERT LOG");
     lv_obj_set_style_text_color(lbl_title, COL_CYAN, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
-    lbl_conn_status = lv_label_create(header);
-    lv_label_set_text(lbl_conn_status, LV_SYMBOL_WIFI " MQTT: Connecting...");
+    // Right container holding Digital Clock + Live Connection Diagnostics
+    lv_obj_t *right_cont = lv_obj_create(header);
+    lv_obj_set_size(right_cont, LV_SIZE_CONTENT, 22);
+    lv_obj_set_style_bg_opa(right_cont, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(right_cont, 0, 0);
+    lv_obj_set_style_pad_all(right_cont, 0, 0);
+    lv_obj_set_flex_flow(right_cont, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(right_cont, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(right_cont, 10, 0);
+    lv_obj_set_scrollable(right_cont, false);
+
+    lbl_clock = lv_label_create(right_cont);
+    lv_label_set_text(lbl_clock, "--:--:--");
+    lv_obj_set_style_text_color(lbl_clock, COL_TEXT_LIGHT, 0);
+    lv_obj_set_style_text_font(lbl_clock, &lv_font_montserrat_12, 0);
+
+    lbl_conn_status = lv_label_create(right_cont);
+    lv_label_set_text(lbl_conn_status, LV_SYMBOL_WIFI " WiFi: Init...");
     lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
     lv_obj_set_style_text_font(lbl_conn_status, &lv_font_montserrat_12, 0);
 
@@ -316,33 +334,37 @@ void ui_tick_1hz(void)
         }
     }
 
-    // 2. Update connection status label
+    // 2. Update digital clock (NTP synced local time or uptime fallback)
+    if (lbl_clock) {
+        time_t now = time(NULL);
+        struct tm timeinfo;
+        localtime_r(&now, &timeinfo);
+        char clock_buf[16];
+        if (timeinfo.tm_year >= (2020 - 1900)) {
+            snprintf(clock_buf, sizeof(clock_buf), "%02d:%02d:%02d",
+                     timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+        } else {
+            uint32_t up_s = now_ms / 1000;
+            snprintf(clock_buf, sizeof(clock_buf), "%02lu:%02lu",
+                     (unsigned long)(up_s / 60), (unsigned long)(up_s % 60));
+        }
+        lv_label_set_text(lbl_clock, clock_buf);
+    }
+
+    // 3. Update connection status label (Option 2: constant clean "MQTT: Online")
     if (lbl_conn_status) {
         CommConnectionState state = mqtt_receiver_get_connection_state();
-        char conn_buf[48];
+        const char *diag = mqtt_receiver_get_diagnostic_str();
+        char conn_buf[64];
 
         if (state == CONN_STATE_MQTT_CONNECTED) {
-            if (s_has_received_packet) {
-                uint32_t since_last_pkt_s = (now_ms - s_last_packet_millis) / 1000;
-                if (since_last_pkt_s < 10) {
-                    snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Online");
-                    lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
-                } else {
-                    snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: %lus ago", (unsigned long)since_last_pkt_s);
-                    lv_obj_set_style_text_color(lbl_conn_status, COL_ALERT_WARN, 0);
-                }
-            } else {
-                snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Online (Wait)");
-                lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
-            }
-        } else if (state == CONN_STATE_WIFI_CONNECTED || state == CONN_STATE_MQTT_CONNECTING) {
-            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Connecting...");
-            lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
-        } else if (state == CONN_STATE_WIFI_CONNECTING) {
-            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " WiFi: Connecting...");
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Online");
+            lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
+        } else if (state == CONN_STATE_WIFI_CONNECTING || state == CONN_STATE_MQTT_CONNECTING || state == CONN_STATE_WIFI_CONNECTED) {
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " %s", diag);
             lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
         } else {
-            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WARNING " Disconnected");
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WARNING " %s", diag);
             lv_obj_set_style_text_color(lbl_conn_status, COL_ALERT_WARN, 0);
         }
         lv_label_set_text(lbl_conn_status, conn_buf);

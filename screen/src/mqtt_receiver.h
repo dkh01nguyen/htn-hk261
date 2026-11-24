@@ -1,6 +1,6 @@
 ﻿/**
  * @file mqtt_receiver.h
- * @brief Thread-safe Wi-Fi and MQTT Subscriber Module for Smart Garden Display.
+ * @brief Thread-safe Wi-Fi and MQTT Subscriber Module with deep diagnostics.
  * Conforms to leaf/docs/MQTT_API.md specification.
  */
 
@@ -24,8 +24,7 @@ typedef enum {
 } CommConnectionState;
 
 /**
- * @brief Initializes Wi-Fi STA and MQTT subscriber client.
- * Subscribes to <base_topic>/+/telemetry and <base_topic>/+/status.
+ * @brief Initializes Wi-Fi STA and MQTT subscriber client with deep event diagnostics.
  * @return true if initialized successfully, false otherwise.
  */
 bool mqtt_receiver_init(void);
@@ -49,7 +48,7 @@ CommConnectionState mqtt_receiver_get_connection_state(void);
 bool mqtt_receiver_is_connected(void);
 
 /**
- * @brief Periodic maintenance tick for Wi-Fi reconnection handling.
+ * @brief Periodic maintenance tick for Wi-Fi and MQTT reconnection handling.
  */
 void mqtt_receiver_tick(void);
 
@@ -62,6 +61,11 @@ const char *mqtt_receiver_get_ip_str(void);
  * @brief Returns Wi-Fi RSSI in dBm.
  */
 int8_t mqtt_receiver_get_wifi_rssi(void);
+
+/**
+ * @brief Returns live diagnostic status text to display on screen header.
+ */
+const char *mqtt_receiver_get_diagnostic_str(void);
 
 #ifdef __cplusplus
 }
