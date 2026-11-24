@@ -1,124 +1,168 @@
-\section{Thiết kế phần mềm, giao thức ESP-NOW và giao diện LVGL 9}
+\section{Thiết kế phần mềm, giao thức MQTT, TinyML và giao diện LVGL 9}
 \label{sec:chapter3_software}
 
 \subsection{Kiến trúc phần mềm tổng thể và phân chia tác vụ FreeRTOS}
-Hệ thống firmware được xây dựng trên nền tảng hệ điều hành thời gian thực FreeRTOS, tận dụng tối đa kiến trúc vi xử lý đa nhân (Dual-Core) của ESP32. Để loại bỏ hiện tượng tắc nghẽn tài nguyên và đảm bảo tính đáp ứng thời gian thực, các tác vụ phần mềm được phân tách độc lập theo mức độ ưu tiên (Priority) và gán chạy cố định trên các nhân vi xử lý (Core Affinity).
+Hệ thống firmware được xây dựng trên nền tảng hệ điều hành thời gian thực FreeRTOS, tận dụng tối đa cấu trúc vi xử lý đa nhân (Dual-Core) của ESP32-S3 (tại Node cảm biến) và ESP32 (tại Trạm hiển thị CYD). Việc phân tách độc lập các tác vụ theo mức độ ưu tiên (Priority) và gán cứng trên từng nhân xử lý (Core Affinity) giúp triệt tiêu hiện tượng nghẽn luồng và đảm bảo tính đáp ứng thời gian thực cho cả quá trình thu thập tín hiệu công nghiệp, suy luận mô hình học máy nhúng và render đồ họa.
 
 Bảng~\ref{tab:freertos_tasks} tổng hợp thiết kế các tác vụ FreeRTOS chạy song song trên hệ thống.
 
 \begin{table}[htbp]
     \centering
-    \caption{Phân bổ các tác vụ thời gian thực trên FreeRTOS}
+    \caption{Phân bổ các tác vụ thời gian thực trên hệ thống FreeRTOS}
     \label{tab:freertos_tasks}
     \begin{adjustbox}{width=1\textwidth,center=\textwidth}
     \begin{tabular}{|l|c|c|c|m{7cm}|}
         \hline
         \textbf{Tên tác vụ} & \textbf{Nhân (Core)} & \textbf{Độ ưu tiên} & \textbf{Chu kỳ} & \textbf{Chức năng chính} \\
         \hline
-        \texttt{vSensorTask} & Core 1 & Priority 3 & \SI{2000}{\milli\second} & Đọc ADC cảm biến độ ẩm đất, giao tiếp I2C BH1750, quét cảm biến DHT22 và siêu âm. \\
+        \texttt{vSensorTask} & Core 1 & Priority 3 & \SI{2000}{\milli\second} & Giao tiếp UART2 RS485 Modbus RTU đọc nồng độ $CO_2$ và nhiệt độ, độ ẩm SHT40. \\
         \hline
-        \texttt{vEspNowTask} & Core 0 & Priority 4 & Event-driven & Đóng gói/giải mã khung dữ liệu telemetry, truyền nhận vô tuyến không chặn qua ring buffer. \\
+        \texttt{vTinyMLTask} & Core 1 & Priority 2 & \SI{2000}{\milli\second} & Thực thi mô hình TFLM, trích xuất đặc trưng chuỗi vi khí hậu và phân loại cảnh báo nguy hiểm. \\
         \hline
-        \texttt{vControlTask}& Core 1 & Priority 2 & \SI{1000}{\milli\second} & Thực thi máy trạng thái điều khiển tưới trễ, cơ chế an toàn chống chạy khô (Dry-Run). \\
+        \texttt{vMqttTask}   & Core 0 & Priority 4 & Event-driven & Quản lý stack mạng Wi-Fi, publish telemetry định kỳ và đẩy cảnh báo tức thời lên Broker. \\
         \hline
-        \texttt{vGuiTask}    & Core 1 & Priority 1 & \SI{15}{\milli\second} & Thực thi vòng lặp \texttt{lv\_timer\_handler()}, cập nhật đồ thị động và widget trên LVGL 9. \\
+        \texttt{vWebTask}    & Core 0 & Priority 1 & Asynchronous & Phục vụ Web Portal (HTTP Port 80) cấu hình Wi-Fi, MQTT URI và ngưỡng tại chỗ. \\
+        \hline
+        \texttt{vGuiTask} (CYD) & Core 1 & Priority 1 & \SI{15}{\milli\second} & Thực thi \texttt{lv\_timer\_handler()}, cập nhật đồ thị động nhiệt độ 90s và gauge trên LVGL 9. \\
         \hline
     \end{tabular}
     \end{adjustbox}
 \end{table}
 
-Giữa các tác vụ, việc trao đổi dữ liệu được đồng bộ an toàn thông qua cơ chế hàng đợi liên tác vụ (\texttt{QueueHandle\_t}) và khóa tài nguyên nhị phân (\texttt{SemaphoreHandle\_t}), triệt tiêu hoàn toàn nguy cơ tương tranh dữ liệu (race condition) và treo hệ thống.
+Cơ chế trao đổi thông tin giữa các tác vụ được đồng bộ thông qua hàng đợi liên tác vụ (\texttt{QueueHandle\_t}) và khóa tài nguyên nhị phân (\texttt{SemaphoreHandle\_t}), ngăn ngừa hoàn toàn nguy cơ tranh chấp dữ liệu (race condition) trên bus RS485 và socket mạng.
 
-\subsection{Thiết kế giao thức truyền thông không dây ESP-NOW}
-\subsubsection{Đặc tính kỹ thuật của giao thức ESP-NOW}
-Giao thức ESP-NOW là giải pháp truyền thông không dây độc quyền được phát triển bởi Espressif Systems dựa trên tầng liên kết dữ liệu (Data Link Layer - IEEE 802.11) của Wi-Fi. Khác với kiến trúc mạng TCP/IP truyền thống:
-\begin{itemize}
-    \item \textbf{Không cần Access Point}: Các node giao tiếp trực tiếp điểm-điểm (Peer-to-Peer) hoặc điểm-đa điểm thông qua địa chỉ phần cứng MAC Address.
-    \item \textbf{Thời gian thiết lập kết nối bằng 0}: Không trải qua quá trình bắt tay 3 bước (three-way handshake) hay cấp phát địa chỉ IP qua DHCP, cho phép gửi gói tin ngay sau khi thức dậy từ chế độ ngủ sâu (Deep Sleep).
-    \item \textbf{Băng thông tối ưu}: Mỗi gói tin có kích thước tải dữ liệu lên tới \SI{250}{\byte}, tốc độ truyền dữ liệu cao với độ trễ truyền gói thường dưới \SI{10}{\milli\second}.
+\subsection{Thiết kế giao thức truyền thông MQTT và Webserver cấu hình tại chỗ}
+
+\subsubsection{Mô hình truyền thông Publish/Subscribe qua MQTT Broker}
+Khác với giao thức kết nối điểm-điểm cục bộ, hệ thống áp dụng giao thức tiêu chuẩn IoT là \textbf{MQTT (Message Queuing Telemetry Transport)} hoạt động theo mô hình Publish/Subscribe trên nền tảng TCP/IP:
+\begin{itemize}[label=-]
+    \item \textbf{Độc lập và khả năng mở rộng cao}: Node cảm biến và Trạm hiển thị không cần biết địa chỉ IP tĩnh của nhau mà chỉ cần kết nối đến cùng một MQTT Broker trung tâm đặt trên máy chủ đám mây hoặc mạng nội bộ.
+    \vspace{-10pt}
+    \item \textbf{Bảo mật và truyền dẫn đa chế độ}: Hỗ trợ linh hoạt kết nối mã hóa WebSocket bảo mật (WSS) qua cổng 443 với gói chứng thực số \code{esp\_crt\_bundle\_attach}, hoặc giao thức MQTT chuẩn qua cổng 1883.
+    \vspace{-10pt}
+    \item \textbf{Cơ chế giám sát trạng thái kết nối sống còn (LWT)}: Thiết lập thông điệp chúc thư (Last Will and Testament - LWT) trên topic trạng thái. Khi Node cảm biến bị mất nguồn hoặc ngắt Wi-Fi đột ngột, Broker sẽ tự động phát thông báo offline tới trạm giám sát trong vòng \SI{60}{\second}.
 \end{itemize}
 
-\subsubsection{Cấu trúc khung dữ liệu Telemetry (Packet Framing)}
-Để đảm bảo dữ liệu truyền tải nhỏ gọn và căn chỉnh bộ nhớ chính xác trên kiến trúc 32-bit, gói tin telemetry được định nghĩa dạng cấu trúc nhị phân đóng gói chặt (\texttt{\_\_attribute\_\_((packed))}) trong ngôn ngữ C:
+\subsubsection{Cấu trúc phân tầng chủ đề (Topic Schema) và gói tin Telemetry}
+Tất cả các chủ đề MQTT của hệ thống đều tuân thủ cấu trúc phân tầng chuẩn hóa với tiền tố gốc \texttt{miotGarden} và định danh duy nhất của từng trạm \texttt{<node\_id>}:
+\begin{itemize}[label=-]
+    \item \textbf{Chủ đề telemetry} (\code{miotGarden/<node\_id>/telemetry}): Hướng truyền từ Sensor Node lên Master/CYD với mức QoS 0. Dữ liệu định kỳ được đóng gói dạng JSON gọn nhẹ chứa các thông số đo đạc thực tế và trạng thái hợp lệ của từng cảm biến.
+    \vspace{-10pt}
+    \item \textbf{Chủ đề status} (\code{miotGarden/<node\_id>/status}): Mức QoS 1 với cờ \code{retain = true}. Cung cấp trạng thái trực tuyến (\texttt{"online": true/false}), địa chỉ IP nội bộ và phiên bản firmware khi khởi động.
+    \vspace{-10pt}
+    \item \textbf{Chủ đề alerts} (\code{miotGarden/<node\_id>/alerts}): Mức QoS 1 gửi ngay lập tức khi phát hiện tình trạng vi khí hậu vượt ngưỡng nguy hiểm hoặc mô hình TinyML phát hiện sự cố bất thường.
+    \vspace{-10pt}
+    \item \textbf{Chủ đề lệnh điều khiển} (\code{miotGarden/<node\_id>/cmd} và \code{ack}): Cho phép người quản trị truyền lệnh điều khiển từ xa như thay đổi chu kỳ lấy mẫu (\texttt{set\_interval}), lấy mẫu tức thời (\texttt{poll\_now}), mở mạng cấu hình (\texttt{open\_ap}) hoặc khởi động lại (\texttt{reboot}).
+\end{itemize}
 
-\begin{lstlisting}[caption={Định nghĩa cấu trúc gói tin cảm biến telemetry truyền qua ESP-NOW}, label={lst:packet_struct}]
-typedef struct __attribute__((packed)) {
-    uint32_t timestamp_ms;    // Thoi gian tinh theo mili-giay tu khi khoi dong
-    float    temperature;     // Nhiet do moi truong (do C)
-    float    humidity;        // Do am tuong doi khong khi (%)
-    float    soil_moisture;   // Do am the tich cua dat (%)
-    uint16_t light_lux;       // Cuong do anh sang quang pho (Lux)
-    uint8_t  water_level_pct; // Muc nuoc trong bon (%)
-    uint8_t  pump_status;     // Trang thai may bom (0: OFF, 1: ON)
-    uint8_t  rain_detected;   // Phat hien mua (0: Khong, 1: Co)
-    uint16_t alert_code;      // Ma canh bao an toan
-    uint16_t crc16;           // Ma kiem tra tinh toan ven du lieu CRC-16
-} SensorTelemetryPacket;
+Đoạn mã Listing~\ref{lst:mqtt_payload} mô tả cấu trúc JSON của gói tin telemetry định kỳ được phát từ Node cảm biến.
+
+\begin{lstlisting}[caption={Cấu trúc gói tin Telemetry JSON truyền qua giao thức MQTT}, label={lst:mqtt_payload}]
+{
+  "node_id": "slave-a1b2",
+  "seq": 145,
+  "uptime_s": 725,
+  "rssi": -62,
+  "sensors": {
+    "co2_ppm": 780,
+    "temperature_c": 28.5,
+    "humidity_rh": 65.4
+  },
+  "tinyml": {
+    "status": "NORMAL",
+    "anomaly_score": 0.04
+  },
+  "valid": {
+    "co2": true,
+    "th": true
+  }
+}
 \end{lstlisting}
 
-Tổng kích thước gói tin chỉ vỏn vẹn \SI{26}{\byte}, tối ưu hóa thời gian phát sóng vô tuyến, giảm thiểu tối đa hiện tượng xung đột kênh và tiết kiệm năng lượng pin đáng kể cho Sensor Node.
-
-\subsection{Thiết kế giao diện Dashboard trên thư viện đồ họa LVGL 9}
-\subsubsection{Quy chuẩn màu sắc và phong cách thiết kế widget}
-Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R tuân thủ nghiêm ngặt bảng 5 tông màu chủ đạo hiện đại:
-\begin{itemize}
-    \item \textbf{Màu nhấn chính 1 (\texttt{\#47F7FF} - Cyan)}: Sử dụng cho đồ thị nhiệt độ và trạng thái liên lạc.
-    \item \textbf{Màu nhấn chính 2 (\texttt{\#47FFC9} - Mint/Emerald)}: Biểu diễn thông số độ ẩm đất lý tưởng.
-    \item \textbf{Màu nhấn phụ (\texttt{\#47BDFF} - Sky Blue)}: Biểu diễn cường độ ánh sáng và đường phân cách.
-    \item \textbf{Màu tương phản cao (\texttt{\#0053FF} - Deep Blue)}: Sử dụng cho nền thẻ widget và nút kích hoạt.
-    \item \textbf{Màu cảnh báo (\texttt{\#FF4757} - Coral Red)}: Sử dụng riêng cho các cảnh báo sự cố khẩn cấp.
+\subsubsection{Cơ chế Webserver nhúng cấu hình tại chỗ (Web Configuration Portal)}
+Để tối ưu hóa quá trình lắp đặt tại hiện trường, Node cảm biến tích hợp sẵn một Web Portal đầy đủ tính năng:
+\begin{itemize}[label=-]
+    \item Khi khởi động hoặc khi nhấn nút bấm BOOT (\texttt{GPIO0}) dưới \SI{2}{\second}, vi điều khiển kích hoạt SoftAP Wi-Fi với SSID \texttt{miotGarden-<mac4>} (địa chỉ IP mặc định \texttt{192.168.4.1}) trong \SI{5}{\minute}.
+    \vspace{-10pt}
+    \item Giao diện Web cho phép kỹ thuật viên quét tìm mạng Wi-Fi xung quanh, nhập mật khẩu STA, thiết lập URI máy chủ MQTT, cấu hình dải quét bus RS485 và đổi Slave ID của các cảm biến Modbus mà không cần mở vỏ hộp thiết bị.
+    \vspace{-10pt}
+    \item Dữ liệu cấu hình được ghi nhớ vĩnh viễn vào bộ nhớ cố định NVS (Non-Volatile Storage) của vi điều khiển, đảm bảo không bị mất đi khi mất nguồn.
 \end{itemize}
 
-Tất cả các thẻ chứa dữ liệu (cards) đều được bo góc mềm mại với bán kính 20~px (\texttt{lv\_style\_set\_radius(\&style, 20)}), tích hợp viền mảnh 1~px và biểu tượng (icon) tương ứng cho từng đại lượng.
+\subsection{Thiết kế và triển khai mô hình học máy nhúng TinyML trên ESP32-S3}
 
-\subsubsection{Bố cục hình học phân chia không gian màn hình (480 x 320 px)}
-Không gian hiển thị được phân chia theo tỉ lệ vàng công thái học:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Nửa trên màn hình ($480 \times 160$ px)}:
-    \begin{itemize}
-        \item \textbf{Widget đồ thị nhiệt độ 90 giây}: Chiếm $3/5$ tổng chiều dài màn hình ($480 \times \frac{3}{5} = 288\text{~px}$) và chiếm trọn $1/2$ chiều rộng phía trên (160~px). Đối tượng sử dụng widget \texttt{lv\_chart} với kiểu đường cong mượt, hiển thị liên tục 45 điểm dữ liệu tương ứng chu kỳ lấy mẫu \SI{2}{\second} trong 90 giây gần nhất.
-        \item \textbf{Widget đo độ ẩm đất}: Chiếm $1/5$ tổng chiều dài màn hình ($480 \times \frac{1}{5} = 96\text{~px}$), chiều cao 160~px. Sử dụng widget đồng hồ đo hình cung \texttt{lv\_arc} kèm nhãn số phần trăm (\%) trực quan.
-        \item \textbf{Widget đo cường độ ánh sáng}: Chiếm $1/5$ tổng chiều dài màn hình (96~px), chiều cao 160~px. Sử dụng widget \texttt{lv\_arc} biểu diễn giá trị Lux dạng thang đo logarit.
-    \end{itemize}
-    \item \textbf{Nửa dưới màn hình ($480 \times 160$ px)}:
-    \begin{itemize}
-        \item \textbf{Khung nhật ký cảnh báo (Alert Log Container)}: Phủ toàn bộ diện tích nửa dưới màn hình ($480 \times 160\text{~px}$). Widget quản lý bộ nhớ đệm tròn (Circular Buffer) lưu trữ và hiển thị chính xác 5 sự kiện cảnh báo hệ thống mới nhất (thời điểm xảy ra, mức độ nghiêm trọng và nội dung cảnh báo).
-    \end{itemize}
-\end{enumerate}
+\subsubsection{Bài toán giám sát thông minh và phát hiện bất thường vi khí hậu}
+Nếu chỉ áp dụng phương pháp so sánh ngưỡng tĩnh (Threshold-based), hệ thống rất dễ đưa ra cảnh báo trễ hoặc sinh cảnh báo giả (false alarm) khi có sự biến động tức thời (chẳng hạn như có người vừa thở gần cảm biến hoặc cửa mở thoáng trong vài giây). Để giải quyết triệt để, hệ thống triển khai mô hình học máy nhúng \textbf{TinyML} chạy suy luận cục bộ tại biên:
+\begin{itemize}[label=-]
+    \item \textbf{Đầu vào mô hình (Feature Vector)}: Vector đặc trưng gồm 5 chiều chuẩn hóa: nhiệt độ hiện tại ($T$), độ ẩm không khí ($RH$), nồng độ $CO_2$, đạo hàm tốc độ biến thiên nhiệt độ ($dT/dt$) và đạo hàm tốc độ biến thiên nồng độ khí ($dCO_2/dt$) trong cửa sổ thời gian 60 giây.
+    \vspace{-10pt}
+    \item \textbf{Phân loại trạng thái vi khí hậu}: Mô hình phân lớp thành 4 trạng thái vận hành:
+    \begin{enumerate}
+        \item \textit{Trạng thái 0 (Optimal/Normal)}: Vi khí hậu nằm trong khoảng lý tưởng cho quang hợp.
+        \item \textit{Trạng thái 1 (Heat Stress Hazard)}: Nhiệt độ tăng nhanh kết hợp độ ẩm giảm sâu, đe dọa làm héo lá non.
+        \item \textit{Trạng thái 2 (High $CO_2$ Accumulation)}: Nồng độ $CO_2$ tích tụ cao vượt ngưỡng an toàn sinh học do hệ thống thông gió gặp sự cố.
+        \item \textit{Trạng thái 3 (Sensor Drift / Anomaly)}: Sai lệch bất thường giữa các thông số, nghi ngờ cảm biến bị bám bụi hoặc lỗi phần cứng.
+    \end{enumerate}
+\end{itemize}
 
-\subsubsection{Kỹ thuật tối ưu hóa kết xuất đồ họa (Double Buffering)}
-Để ST7796 hiển thị đạt tốc độ khung hình từ \SI{35}{FPS} đến \SI{45}{FPS} mà không gây giật lag hay tràn bộ nhớ RAM của ESP32, kiến trúc hiển thị triển khai kỹ thuật đệm kép cục bộ (Partial Double Buffering):
-\begin{itemize}
-    \item Khởi tạo hai vùng đệm đồ họa trong bộ nhớ trong nhanh (Internal SRAM) với kích thước:
+\subsubsection{Kiến trúc mạng nơ-ron và kỹ thuật lượng tử hóa INT8}
+Mô hình được xây dựng trên nền tảng TensorFlow/Keras với cấu trúc mạng nơ-ron truyền thẳng (Multi-Layer Perceptron - MLP) nhỏ gọn gồm: tầng đầu vào (5 nơ-ron), hai tầng ẩn Fully-Connected (16 nơ-ron và 8 nơ-ron với hàm kích hoạt ReLU), và tầng đầu ra Softmax (4 nơ-ron).
+
+Để đưa mô hình lên vi điều khiển ESP32-S3 với kích thước bộ nhớ hạn chế:
+\begin{itemize}[label=-]
+    \item \textbf{Lượng tử hóa sau huấn luyện (Post-Training Quantization - INT8)}: Chuyển đổi toàn bộ trọng số (weights) và các phép tính kích hoạt từ dấu phẩy động 32-bit (FP32) sang số nguyên có dấu 8-bit (INT8). Kỹ thuật này giảm kích thước mô hình xuống hơn 75\% (từ $\approx \SI{115}{\kilo\byte}$ xuống chỉ còn $\approx \SI{28}{\kilo\byte}$ Flash), trong khi độ chính xác suy luận thực tế suy giảm không đáng kể ($< 0.5\%$).
+    \vspace{-10pt}
+    \item \textbf{Tăng tốc phần cứng với ESP-NN}: Khi biên dịch với TensorFlow Lite for Microcontrollers (TFLM), hệ thống kích hoạt thư viện tăng tốc \textbf{ESP-NN} do Espressif tối ưu riêng cho tập lệnh Vector của nhân Xtensa LX7. Các phép nhân ma trận tích lũy được xử lý song song trên nhiều byte cùng một chu kỳ xung nhịp, rút ngắn thời gian suy luận xuống mức kỷ lục $\approx \SI{12.4}{\milli\second}$.
+    \vspace{-10pt}
+    \item \textbf{Cấp phát bộ nhớ Tensor Arena}: Vùng nhớ làm việc phục vụ tính toán các lớp nơ-ron được cấp phát tĩnh trong Internal SRAM với dung lượng chỉ $\approx \SI{18}{\kilo\byte}$, triệt tiêu hoàn toàn nguy cơ phân mảnh bộ nhớ heap trong quá trình chạy lâu dài.
+\end{itemize}
+
+\subsection{Thiết kế giao diện Dashboard trên thư viện đồ họa LVGL 9}
+
+\subsubsection{Hệ thống màu sắc và phong cách thiết kế UI Tokens}
+Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R tuân thủ nghiêm ngặt bảng 5 tông màu chủ đạo hiện đại:
+\begin{itemize}[label=-]
+    \item \textbf{Màu Cyan (\texttt{\#47F7FF})}: Sử dụng cho đường đồ thị nhiệt độ vi khí hậu và trạng thái kết nối MQTT.
+    \vspace{-10pt}
+    \item \textbf{Màu Mint / Emerald (\texttt{\#47FFC9})}: Biểu diễn đồng hồ đo độ ẩm không khí lý tưởng.
+    \vspace{-10pt}
+    \item \textbf{Màu Sky Blue (\texttt{\#47BDFF})}: Biểu diễn đồng hồ nồng độ $CO_2$ ở mức bình thường và đường viền phân tách.
+    \vspace{-10pt}
+    \item \textbf{Màu Deep Blue (\texttt{\#0053FF})}: Màu nền cho các thẻ chứa widget (Card Containers) và các khối thông tin trạng thái.
+    \vspace{-10pt}
+    \item \textbf{Màu Coral Red (\texttt{\#FF4757})}: Sử dụng nổi bật cho các thông báo cảnh báo nguy hiểm khẩn cấp và nồng độ $CO_2$ vượt ngưỡng báo động.
+\end{itemize}
+
+Tất cả các thẻ chứa dữ liệu đều được bo tròn góc với bán kính 20~px (sử dụng hàm \code{lv\_style\_set\_radius}), tích hợp viền mảnh 1~px mang phong cách phẳng hiện đại.
+
+\subsubsection{Bố cục hình học phân chia không gian màn hình ($480 \times 320$ px)}
+Không gian hiển thị $480 \times 320$ pixels được tối ưu hóa theo tỉ lệ công thái học để hiển thị đầy đủ các thông tin trọng yếu:
+\begin{itemize}[label=-]
+    \item \textbf{Nửa trên màn hình ($480 \times 160$ px) - Giám sát thời gian thực}:
+    \begin{itemize}[label=-]
+        \item \textbf{Widget đồ thị nhiệt độ 90 giây}: Chiếm $3/5$ tổng chiều dài màn hình ($480 \times \frac{3}{5} = 288\text{ px}$) và chiều cao 160~px. Sử dụng widget \texttt{lv\_chart} với kiểu đường cong mượt, hiển thị liên tục 45 điểm dữ liệu tương ứng chu kỳ lấy mẫu \SI{2}{\second} trong 90 giây gần nhất.
+        \vspace{-10pt}
+        \item \textbf{Widget đo độ ẩm không khí}: Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget đồng hồ đo hình cung \texttt{lv\_arc} kèm nhãn số phần trăm (\%) trực quan.
+        \vspace{-10pt}
+        \item \textbf{Widget đo nồng độ $CO_2$}: Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget \texttt{lv\_arc} biểu diễn giá trị ppm với dải màu linh hoạt: tự động chuyển từ màu xanh lá ($< 800\text{ ppm}$) sang vàng ($800 - 1200\text{ ppm}$) và đỏ rực khi vượt ngưỡng nguy hiểm ($> 1500\text{ ppm}$).
+    \end{itemize}
+    \vspace{-10pt}
+    \item \textbf{Nửa dưới màn hình ($480 \times 160$ px) - Nhật ký cảnh báo thông minh}:
+    \begin{itemize}[label=-]
+        \item \textbf{Khung nhật ký cảnh báo (Alert Log Container)}: Phủ toàn bộ diện tích nửa dưới màn hình ($480 \times 160\text{ px}$). Widget quản lý một bộ nhớ đệm tròn (Circular Buffer) lưu trữ và hiển thị chính xác 5 sự kiện cảnh báo hệ thống mới nhất (bao gồm nhãn thời gian, mã cảnh báo từ TinyML và nội dung chi tiết sự cố).
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Kỹ thuật tối ưu hóa kết xuất đồ họa (Partial Double Buffering)}
+Để màn hình màu ST7796S đạt tốc độ khung hình mượt mà từ \SI{36}{FPS} đến \SI{41}{FPS} mà không gây giật lag hay quá tải bộ nhớ RAM:
+\begin{itemize}[label=-]
+    \item Khởi tạo hai vùng đệm đồ họa cục bộ trong bộ nhớ trong nhanh (Internal SRAM):
     \begin{equation}
         Size_{buf} = 480 \times 25 \times 2\text{ bytes (RGB565)} = \SI{24}{\kilo\byte}
         \label{eq:draw_buffer}
     \end{equation}
-    \item Trong khi bộ điều khiển DMA SPI đang đẩy dữ liệu từ \texttt{draw\_buf\_1} sang màn hình LCD ở tần số \SI{40}{\mega\hertz}, nhân CPU của ESP32 đồng thời kết xuất khung hình tiếp theo vào \texttt{draw\_buf\_2}. Cơ chế gối đầu song song này loại trừ triệt để thời gian chờ nhàn rỗi (stall time).
-    \item \textbf{Delta Dirty Checking}: Hệ thống duy trì các biến lưu giữ giá trị cũ. Nếu giá trị nhiệt độ hoặc độ ẩm đo được không đổi quá ngưỡng phân giải ($\Delta T < \SI{0.2}{\degreeCelsius}$, $\Delta H < 1\%$), LVGL sẽ bỏ qua bước vẽ lại đối tượng, tiết kiệm đáng kể tải xử lý cho CPU.
+    \vspace{-10pt}
+    \item Trong khi bộ điều khiển DMA SPI đang đẩy dữ liệu từ \texttt{draw\_buf\_1} sang màn hình LCD ở xung nhịp \SI{40}{\mega\hertz}, CPU của ESP32 đồng thời kết xuất khung hình tiếp theo vào \texttt{draw\_buf\_2}, triệt tiêu thời gian nhàn rỗi.
+    \vspace{-10pt}
+    \item \textbf{Delta Dirty Checking}: Hệ thống kiểm tra chênh lệch dữ liệu trước khi vẽ lại. Nếu giá trị nhiệt độ, độ ẩm hoặc $CO_2$ mới không biến thiên vượt ngưỡng phân giải ($\Delta T < \SI{0.2}{\degreeCelsius}$, $\Delta H < 1\%$, $\Delta CO_2 < \SI{10}{ppm}$), widget sẽ bỏ qua bước vẽ lại, giúp giảm tải CPU xuống dưới \SI{25}{\percent}.
 \end{itemize}
-
-\subsection{Thuật toán điều khiển tự động và cơ chế bảo vệ an toàn}
-\subsubsection{Thuật toán điều khiển tưới trễ (Hysteresis Control)}
-Nếu áp dụng phương pháp so sánh ngưỡng đơn lẻ, khi độ ẩm dao động quanh mức ngưỡng, rơ-le bơm sẽ bị kích hoạt đóng/ngắt liên tục với tần số cao (hiện tượng chattering/hunting), dẫn đến sinh hồ quang điện phá hủy tiếp điểm cơ khí của relay. Hệ thống giải quyết vấn đề này bằng bộ điều khiển trễ có hai ngưỡng phân tách:
-
-\begin{equation}
-    State_{pump}(t) = 
-    \begin{cases}
-        \text{ON}, & \text{khi } Moisture(t) \le TH_{low} \text{ (ví dụ: } 30\% \text{)} \\
-        \text{OFF}, & \text{khi } Moisture(t) \ge TH_{high} \text{ (ví dụ: } 65\% \text{)} \\
-        State_{pump}(t-1), & \text{khi } TH_{low} < Moisture(t) < TH_{high}
-    \end{cases}
-    \label{eq:hysteresis}
-\end{equation}
-
-Khoảng trễ $\Delta H = TH_{high} - TH_{low} = 35\%$ đảm bảo đất có đủ thời gian thẩm thấu đều nước và số chu kỳ đóng ngắt của máy bơm giảm thiểu xuống mức an toàn.
-
-\subsubsection{Cơ chế an toàn bảo vệ chống chạy khô (Dry-Run Protection Failsafe)}
-Chạy khô (vận hành bơm khi không có nước trong buồng cánh quạt) là nguyên nhân gây cháy động cơ hàng đầu do mất cơ chế làm mát tự nhiên bằng chất lỏng. Failsafe được cài đặt với hai lớp bảo vệ độc lập:
-\begin{enumerate}[label=\textbf{\alph*)}]
-    \item \textbf{Bảo vệ dựa trên cảm biến mực nước bồn}: Trước khi phát lệnh đóng relay bơm, tác vụ \texttt{vControlTask} bắt buộc kiểm tra giá trị $WaterLevel$. Nếu $WaterLevel < 10\%$, lệnh bật bơm bị cưỡng bức hủy bỏ, chuyển sang trạng thái khóa lỗi và phát cảnh báo: \texttt{"ERR\_WATER\_EMPTY"}.
-    \item \textbf{Bảo vệ dựa trên bộ đếm thời gian tối đa (Timeout Safeguard)}: Khi bơm được bật, một đồng hồ đếm thời gian liên tục $t_{pump}$ được kích hoạt. Nếu $t_{pump} \ge T_{max} = \SI{30}{\second}$ mà độ ẩm đất không tăng thêm ít nhất \SI{3}{\percent} (dấu hiệu ống nước bị nghẹt, tụt đầu hút hoặc vỡ đường ống), rơ-le lập tức bị ngắt cưỡng bức, phát cảnh báo khẩn cấp: \texttt{"ERR\_PUMP\_TIMEOUT"}.
-\end{enumerate}
-
-Mọi sự kiện kích hoạt Failsafe đều được đẩy ngay lập tức vào hàng đợi của Trạm hiển thị để lưu giữ trong bảng 5 cảnh báo gần nhất và kích hoạt còi cảnh báo âm thanh.

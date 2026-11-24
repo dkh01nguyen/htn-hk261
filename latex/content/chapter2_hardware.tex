@@ -2,12 +2,20 @@
 \label{sec:chapter2_hardware}
 
 \subsection{Sơ đồ khối tổng thể hệ thống phần cứng}
-Hệ thống được thiết kế theo cấu trúc phần cứng phân tán kết hợp giữa việc thu thập dữ liệu tại hiện trường và trạm giám sát trung tâm. Kiến trúc tổng thể được phân tách thành ba khối chức năng chính:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Phân hệ cảm biến (Sensor Node)}: Đảm nhận chức năng đo lường các đại lượng vật lý vi khí hậu, số hóa tín hiệu và gửi dữ liệu qua kênh vô tuyến.
-    \item \textbf{Phân hệ hiển thị trung tâm (Central Display Node)}: Nhận gói tin vô tuyến, xử lý giải mã, render đồ họa thời gian thực lên màn hình TFT LCD và đóng vai trò làm trạm giám sát tại chỗ.
-    \item \textbf{Phân hệ công suất và chấp hành (Actuator Node)}: Thực thi các lệnh đóng/cắt tải động lực (máy bơm tưới, van điện từ, mái che tự động và đèn quang phổ).
-\end{enumerate}
+\begin{itemize}[label=-]
+    \item \textbf{Node cảm biến}: Đảm nhận chức năng đo đạc
+        các đại lượng vi khí hậu (nhiệt độ, độ ẩm không khí và nồng độ $CO_2$), đồng 
+        thời thực thi mô hình học máy nhúng (TinyML) tại biên.
+    \vspace{-10pt}
+    \item \textbf{Máy chủ đám mây}: Vận hành MQTT Broker 
+        đóng vai trò máy chủ trung gian điều phối dữ liệu telemetry và phân 
+        phối các cảnh báo an toàn từ Sensor Node đến các điểm tiêu thụ,
+        đồng thời cung cấp giao diện Web Dashboard giám sát tại chỗ.
+    \vspace{-10pt}
+    \item \textbf{Node hiển thị}: Sử dụng bo mạch ESP32-3248S035R (CYD) tích hợp 
+        màn hình TFT LCD 3.5 inch, kết nối mạng Wi-Fi nhận dữ liệu thời gian thực
+         từ Broker để hiển thị.
+\end{itemize}
 
 Sơ đồ khối kiến trúc phần cứng và các đường truyền năng lượng, tín hiệu được mô tả chi tiết như trong Hình~\ref{fig:hardware_block_diagram}.
 
@@ -15,48 +23,38 @@ Sơ đồ khối kiến trúc phần cứng và các đường truyền năng l�
 \centering
 \resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[
-    node distance=1.6cm and 1.8cm,
+    node distance=1.6cm and 2.0cm,
     block/.style={rectangle, draw=blue!70!black, fill=blue!5, rounded corners=4pt, thick, align=center, minimum width=2.8cm, minimum height=1.1cm, font=\small},
     nodeblock/.style={rectangle, draw=green!60!black, fill=green!5, rounded corners=6pt, very thick, align=center, inner sep=8pt, font=\bfseries\small},
+    serverblock/.style={rectangle, draw=purple!70!black, fill=purple!5, rounded corners=6pt, very thick, align=center, inner sep=8pt, font=\bfseries\small},
     bus/.style={>=stealth, ->, thick, blue!80!black},
-    powerbus/.style={>=stealth, ->, thick, red!80!black, dashed}
+    rs485/.style={>=stealth, <->, very thick, orange!80!black},
+    mqttbus/.style={>=stealth, <->, ultra thick, red!70!black}
 ]
     % Node Cảm biến
-    \node[nodeblock] (sensornode) {NODE CẢM BIẾN (ESP32)};
-    \node[block, above left=0.6cm and 0.4cm of sensornode] (dht) {DHT22 / AHT10\\(Nhiệt độ \& Độ ẩm)};
-    \node[block, left=1.2cm of sensornode] (soil) {Capacitive v1.2\\(Độ ẩm đất ADC)};
-    \node[block, below left=0.6cm and 0.4cm of sensornode] (light) {BH1750\\(Ánh sáng I2C)};
-    \node[block, below=0.8cm of sensornode] (water) {HC-SR04\\(Mực nước bồn)};
+    \node[nodeblock] (sensornode) {NODE CẢM BIẾN\\(ESP32-S3 + TinyML)};
+    \node[block, above=0.9cm of sensornode] (co2) {ES-CO2-01\\$CO_2$ NDIR RS485};
+    \node[block, below=0.9cm of sensornode] (sht40) {RT-WS-N01-PE\\SHT40 Temp/RH RS485};
+    \node[block, left=1.8cm of sensornode] (rs485mod) {Mạch RS485-TTL\\SP3485 / MAX485};
+
+    % Cloud Server
+    \node[serverblock, right=4.2cm of sensornode] (cloud) {CLOUD SERVER\\(MQTT / Web Dashboard)};
 
     % Trạm hiển thị CYD
-    \node[nodeblock, right=3.5cm of sensornode] (cydnode) {TRẠM TRUNG TÂM (ESP32-CYD)};
-    \node[block, above=0.8cm of cydnode] (lcd) {Màn hình 3.5'' ST7796\\(SPI 40MHz)};
-    \node[block, right=1.2cm of cydnode] (buzzer) {Còi Buzzer \&\\Đèn báo Alert};
+    \node[nodeblock, right=4.2cm of cloud] (cydnode) {MÀN HÌNH HIỂN THỊ\\(ESP32-3248S035R)};
+    \node[block, above=0.9cm of cydnode] (lcd) {Màn hình 3.5'' ST7796\\Hardware SPI 40MHz};
 
-    % Node Chấp hành
-    \node[nodeblock, below=2.6cm of cydnode] (actuator) {NODE CHẤP HÀNH \& CÔNG SUẤT};
-    \node[block, below left=0.6cm and 0.4cm of actuator] (pump) {Bơm tưới mini 12V\\(Relay / MOSFET)};
-    \node[block, below=0.8cm of actuator] (servo) {Servo SG90\\(Mái che mưa)};
-    \node[block, below right=0.6cm and 0.4cm of actuator] (led) {LED Grow Light\\(PWM Driver)};
+    % Kết nối RS485 Bus
+    \draw[rs485] (rs485mod.north) |- (co2.west);
+    \draw[rs485] (rs485mod.south) |- (sht40.west);
+    \draw[bus] (rs485mod) -- node[above, font=\scriptsize] {UART2} (sensornode);
 
-    % Kết nối cảm biến -> ESP32 Sensor
-    \draw[bus] (dht) -- (sensornode);
-    \draw[bus] (soil) -- (sensornode);
-    \draw[bus] (light) -- (sensornode);
-    \draw[bus] (water) -- (sensornode);
-
-    % Kết nối ESP-NOW giữa Sensor Node và Central Node
-    \draw[<->, ultra thick, red!70!black] (sensornode) -- node[above, font=\bfseries\footnotesize, text=red!70!black] {ESP-NOW 2.4GHz} node[below, font=\scriptsize] {Gói tin Telemetry} (cydnode);
+    % Kết nối MQTT qua WiFi
+    \draw[mqttbus] (sensornode) -- node[above=2pt, font=\bfseries\scriptsize, text=red!70!black] {MQTT over Wi-Fi} node[below=2pt, font=\scriptsize] {Telemetry / Alerts} (cloud);
+    \draw[mqttbus] (cloud) -- node[above=2pt, font=\bfseries\scriptsize, text=red!70!black] {MQTT over Wi-Fi} node[below=2pt, font=\scriptsize] {Subscribe Telemetry} (cydnode);
 
     % Kết nối CYD -> Ngoại vi
     \draw[bus] (cydnode) -- (lcd);
-    \draw[bus] (cydnode) -- (buzzer);
-
-    % Điều khiển Actuator
-    \draw[bus] (cydnode) -- node[right, font=\scriptsize] {Lệnh điều khiển} (actuator);
-    \draw[bus] (actuator) -- (pump);
-    \draw[bus] (actuator) -- (servo);
-    \draw[bus] (actuator) -- (led);
 
 \end{tikzpicture}%
 }
@@ -65,114 +63,123 @@ Sơ đồ khối kiến trúc phần cứng và các đường truyền năng l�
 \end{figure}
 
 \subsection{Thiết kế chi tiết Node cảm biến (Sensor Node)}
-\subsubsection{Vi điều khiển trung tâm ESP32-WROOM-32}
-Sensor Node sử dụng module ESP32-WROOM-32 dựa trên vi xử lý Xtensa dual-core 32-bit LX6 hoạt động ở tần số xung nhịp lên đến \SI{240}{\mega\hertz}. Các ưu thế kỹ thuật nổi bật bao gồm:
-\begin{itemize}
-    \item Tích hợp sẵn bộ thu phát vô tuyến \SI{2.4}{\giga\hertz} Wi-Fi (802.11 b/g/n) và Bluetooth v4.2 BR/EDR \& BLE, cho phép thực thi trực tiếp giao thức không dây ESP-NOW mà không cần bổ sung phần cứng phụ trợ.
-    \item Bộ nhớ trong phong phú gồm \SI{520}{\kilo\byte} SRAM và \SI{4}{\mega\byte} SPI Flash, hoàn toàn đáp ứng yêu cầu vận hành hệ điều hành thời gian thực FreeRTOS.
-    \item Bộ chuyển đổi tương tự - số (ADC) 12-bit tích hợp 18 kênh, hỗ trợ lấy mẫu tín hiệu tương tự từ cảm biến độ ẩm đất với độ phân giải lên đến 4096 mức.
+
+\subsubsection{Vi điều khiển trung tâm ESP32-S3}
+Để đáp ứng đồng thời các yêu cầu của đề tài, node cảm biến sử dụng vi điều khiển \textbf{ESP32-S3} với các thông số kỹ thuật sau:
+\begin{itemize}[label=-]
+    \item Vi xử lý Xtensa 32-bit LX7 lõi kép, tần số hoạt động định mức \SI{240}{\mega\hertz}.
+    \vspace{-10pt}
+    \item Tập lệnh mở rộng Vector SIMD, hỗ trợ tối ưu các phép tính ma trận MAC cho thư viện mạng nơ-ron ESP-NN.
+    \vspace{-10pt}
+    \item \SI{512}{\kilo\byte} SRAM, \SI{384}{\kilo\byte} ROM và \SI{16}{\kilo\byte} SRAM RTC và 8MB SPI Flash.    \vspace{-10pt}
+    \vspace{-10pt}
+    \item Kết nối không dây Wi-Fi \SI{2.4}{\giga\hertz} (chuẩn 802.11 b/g/n).
+    \vspace{-10pt}
 \end{itemize}
 
-\subsubsection{Cảm biến đo độ ẩm đất điện dung (Capacitive Soil Moisture Sensor v1.2)}
-Khác với các cảm biến độ ẩm đất dạng điện trở truyền thống (gây hiện tượng điện phân làm mòn cực đồng chỉ sau vài tuần), cảm biến Capacitive Soil Moisture v1.2 đo điện dung của môi trường đất xung quanh hai bản cực mạch in (PCB trace).
-Mạch tích hợp IC định thời NE555 hoặc biến thể TLC555 tạo ra một bộ dao động sóng vuông với tần số:
-\begin{equation}
-    f = \frac{1}{\ln(2) \cdot (R_1 + 2R_2) \cdot C_{soil}}
-    \label{eq:capacitive_freq}
-\end{equation}
-Trong đó $C_{soil}$ là điện dung tương đương của đất, phụ thuộc vào hằng số điện môi $\varepsilon_r$. Hằng số điện môi của nước tinh khiết xấp xỉ 80, trong khi của đất khô chỉ từ 3 đến 5. Khi đất ẩm, $C_{soil}$ tăng lên làm thay đổi tần số dao động, sau đó được tích hợp qua mạch lọc tích cực để đưa ra mức điện áp DC biến thiên từ \SI{1.2}{\volt} (độ ẩm 100\%) đến \SI{3.0}{\volt} (đất khô hoàn toàn). Tín hiệu điện áp này được đưa vào chân ADC1\_CH6 (GPIO 34) của ESP32.
-
-\subsubsection{Cảm biến nhiệt độ và độ ẩm không khí (DHT22 / AHT10)}
-Để đo vi khí hậu tán cây, hệ thống trang bị cảm biến DHT22 (AM2302) hoặc AHT10:
-\begin{itemize}
-    \item \textbf{Dải đo nhiệt độ}: Từ \SI{-40}{\degreeCelsius} đến \SI{80}{\degreeCelsius} với sai số $\pm \SI{0.5}{\degreeCelsius}$.
-    \item \textbf{Dải đo độ ẩm tương đối}: Từ \SI{0}{\percent} đến \SI{100}{\percent} RH với sai số $\pm \SI{2}{\percent}$ RH.
-    \item \textbf{Giao thức truyền dữ liệu}: Chuẩn Single-bus kỹ thuật số với một dây tín hiệu duy nhất kết nối vào GPIO 4 của ESP32, sử dụng điện trở kéo lên (pull-up resistor) $R_p = \SI{4.7}{\kilo\ohm}$ để đảm bảo sườn lên tín hiệu dốc và chống nhiễu trên đường dây dài.
+\subsubsection{Cảm biến nồng độ khí $CO_2$ quang học NDIR (ES-CO2-01)}
+Khí carbon dioxide ($CO_2$) đóng vai trò sống còn đối với quá trình quang hợp của thực vật. Hệ thống sử dụng cảm biến \textbf{ES-CO2-01} với các thông số sau:
+\begin{itemize}[label=-]
+    \item \textbf{Nguyên lý đo NDIR}: Cảm biến ứng dụng phương pháp hấp thụ quang phổ hồng ngoại không tán xạ (Non-Dispersive Infrared). Phân tử khí $CO_2$ có dải hấp thụ đặc trưng cực mạnh tại bước sóng hồng ngoại $\lambda = \SI{4.26}{\micro\meter}$. Cường độ bức xạ hồng ngoại đo được sau khi truyền qua buồng đo khí tuân theo định luật Beer-Lambert:
+    \begin{equation}
+        I = I_0 \cdot e^{-k \cdot C \cdot L}
+        \label{eq:beer_lambert}
+    \end{equation}
+    Trong đó:
+    \begin{itemize}[label=-]
+        \item $I_0$: Cường độ bức xạ hồng ngoại ban đầu phát ra từ nguồn phát.
+        \vspace{-10pt}
+        \item $I$: Cường độ bức xạ hồng ngoại đo được sau khi truyền qua buồng khí.
+        \vspace{-10pt}
+        \item $k$: Hệ số hấp thụ phân tử đặc trưng của chất khí $CO_2$.
+        \vspace{-10pt}
+        \item $C$: Nồng độ khí $CO_2$ cần xác định trong môi trường.
+        \vspace{-10pt}
+        \item $L$: Chiều dài quang trình của buồng đo quang học.
+    \end{itemize}
+    Bằng cách so sánh tỷ số $I/I_0$, cảm biến triệt tiêu được ảnh hưởng của sự suy hao nhiệt độ và hiện tượng lão hóa quang học.
+    \vspace{-10pt}
+    \item \textbf{Thông số kỹ thuật dải đo}: Dải đo nồng độ $CO_2$ từ \SI{0}{ppm} đến \SI{50000}{ppm} với độ phân giải \SI{1}{ppm}, thời gian đáp ứng $T_{90} < \SI{30}{\second}$, độ chính xác $\pm (\SI{50}{ppm} + 3\% \text{ giá trị đo})$.
+    \vspace{-10pt}
+    \item \textbf{Giao tiếp chuẩn Modbus RTU}: Cảm biến tích hợp vi xử lý nội bộ, truyền thông số liệu qua bus RS485 với tốc độ baud mặc định \SI{4800}{bps} (8N1).
 \end{itemize}
 
-\subsubsection{Cảm biến cường độ ánh sáng kỹ thuật số BH1750}
-Cảm biến quang học BH1750FVI sử dụng diode quang tích hợp bộ khuếch đại thuật toán và bộ ADC 16-bit nội bộ:
-\begin{itemize}
-    \item Cho phép đo trực tiếp cường độ bức xạ ánh sáng quang phổ khả kiến theo đơn vị Lux (\si{\lux}), phù hợp với độ nhạy phổ mắt người và quang hợp thực vật.
-    \item Dải đo rộng từ \SI{1}{\lux} đến \SI{65535}{\lux}.
-    \item Giao tiếp qua bus I2C chuẩn (chân SDA nối GPIO 21, chân SCL nối GPIO 22 trên ESP32) với tần số bus \SI{400}{\kilo\hertz}.
+\subsubsection{Cảm biến nhiệt độ và độ ẩm không khí công nghiệp RT-WS-N01-PE}
+Hệ thống sử dụng cảm biến \textbf{RT-WS-N01-PE} bọc đầu dò bảo vệ polymer xốp (PE head) chống bụi và hơi nước đọng:
+\begin{itemize}[label=-]
+    \item \textbf{Phần tử cảm biến Sensirion SHT40}: Bên trong đầu dò tích hợp IC cảm biến SHT40, cho phép đo độ ẩm theo nguyên lý điện dung polymer và nhiệt độ theo dải bán dẫn bandgap.
+    \vspace{-10pt}
+    \item \textbf{Dải đo và sai số}: Đo nhiệt độ từ \SI{-40}{\degreeCelsius} đến \SI{125}{\degreeCelsius} với độ chính xác $\pm \SI{0.2}{\degreeCelsius}$; đo độ ẩm tương đối từ \SI{0}{\percent} đến \SI{100}{\percent} RH với sai số $\pm \SI{1.8}{\percent}$ RH.
+    \vspace{-10pt}
+    \item \textbf{Giao tiếp RS485 Modbus RTU}: Hoạt động chung trên đường truyền bus RS485 với Slave ID được cấu hình khác với cảm biến $CO_2$.
 \end{itemize}
 
-\subsubsection{Cảm biến mực nước bồn chứa HC-SR04}
-Nhằm phục vụ thuật toán bảo vệ chống chạy khô máy bơm, khoảng cách từ nắp bồn đến mặt nước được xác định bằng cảm biến siêu âm HC-SR04:
-\begin{equation}
-    d = \frac{t_{echo} \cdot v_{sound}}{2}
-    \label{eq:ultrasonic_distance}
-\end{equation}
-Với $v_{sound} \approx \SI{343}{\meter\per\second}$ ở \SI{20}{\degreeCelsius}. Mức nước phần trăm trong bồn được tính toán tự động qua chiều cao hình học của bồn chứa:
-\begin{equation}
-    Level_{\%} = \frac{H_{tank} - d}{H_{tank} - d_{dead\_zone}} \times 100\%
-    \label{eq:tank_level}
-\end{equation}
+\subsubsection{Mạch chuyển đổi giao tiếp công nghiệp RS485-to-TTL}
+Do tín hiệu RS485 là đường truyền vi sai hai dây ($A+$ và $B-$) với mức chênh lệch điện áp từ \SI{-7}{\volt} đến \SI{+12}{\volt}, vi điều khiển ESP32-S3 không thể đọc trực tiếp bằng chân GPIO logic \SI{3.3}{\volt}. Hệ thống trang bị mạch chuyển đổi RS485-to-TTL sử dụng IC thu phát SP3485 (hoặc MAX485):
+\begin{itemize}[label=-]
+    \item \textbf{Khả năng chống nhiễu}: Tín hiệu vi sai loại bỏ nhiễu đồng pha, cho phép truyền xa trong điều kiện nhiều dây động lực và động cơ điện.
+    \vspace{-10pt}
+    \item \textbf{Ghép nối phần cứng UART2}: Mạch hỗ trợ cơ chế tự động chuyển hướng thu phát hoặc kích chân điều khiển \texttt{DE/RE} qua chân \texttt{GPIO4}.
+    \vspace{-10pt}
+\end{itemize}
 
-\subsection{Thiết kế Trạm hiển thị trung tâm (Central Station - ESP32-3248S035R CYD)}
+\subsection{Thiết kế Trạm hiển thị trung tâm}
 Trạm hiển thị trung tâm được thiết kế dựa trên kit phát triển tích hợp ESP32-3248S035R (màn hình màu TFT LCD 3.5 inch, độ phân giải $480 \times 320$ pixels):
-\begin{itemize}
-    \item \textbf{IC điều khiển hiển thị}: ST7796S kết nối với ESP32 qua giao diện ngoại vi nối tiếp SPI phần cứng tốc độ cao (Hardware SPI), hoạt động ở tần số xung nhịp lên tới \SI{40}{\mega\hertz}.
-    \item \textbf{Cơ chế điều khiển đèn nền (Backlight)}: Tích hợp mạch điều khiển kép tại GPIO 27 và GPIO 21. Bằng cách kích hoạt đồng thời hai chân này ở mức logic cao (hoặc điều biến độ rộng xung PWM để tăng giảm độ sáng), màn hình đạt độ sáng cực đại trên \SI{350}{\candela\per\meter\squared}, hiển thị rõ nét ngoài trời.
+\begin{itemize}[label=-]
+    \item \textbf{IC điều khiển hiển thị ST7796S}: Kết nối với ESP32 qua giao diện ngoại vi nối tiếp SPI phần cứng tốc độ cao (Hardware SPI), hoạt động ở tần số xung nhịp lên tới \SI{40}{\mega\hertz}.
+    \vspace{-10pt}
+    \item \textbf{Cơ chế điều khiển đèn nền (Backlight)}: Tích hợp mạch điều khiển kép tại GPIO 27 và GPIO 21. Kích hoạt đồng thời hai chân này ở mức logic cao, 
+        màn hình đạt độ sáng cực đại, hiển thị rõ nét trong môi trường ánh sáng ngoài trời.
+    \vspace{-10pt}
 \end{itemize}
 
-Bảng~\ref{tab:cyd_pinout} mô tả cấu hình ghép nối phần cứng chi tiết của màn hình trên bo mạch CYD.
+% Bảng~\ref{tab:cyd_pinout} mô tả cấu hình ghép nối phần cứng chi tiết của màn hình trên bo mạch CYD.
 
-\begin{table}[htbp]
-    \centering
-    \caption{Cấu hình chân kết nối màn hình ST7796 trên bo mạch ESP32-3248S035R}
-    \label{tab:cyd_pinout}
-    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
-    \begin{tabular}{|l|c|l|}
-        \hline
-        \textbf{Tín hiệu màn hình} & \textbf{Chân ESP32} & \textbf{Ghi chú chức năng kỹ thuật} \\
-        \hline
-        \textbf{TFT\_MOSI} & GPIO 13 & Đường dữ liệu SPI Master Out Slave In \\
-        \hline
-        \textbf{TFT\_MISO} & GPIO 12 & Đường dữ liệu SPI Master In Slave Out \\
-        \hline
-        \textbf{TFT\_SCLK} & GPIO 14 & Xung đồng hồ SPI định thời ở \SI{40}{\mega\hertz} \\
-        \hline
-        \textbf{TFT\_CS}   & GPIO 15 & Tín hiệu chọn chip màn hình (Active Low) \\
-        \hline
-        \textbf{TFT\_DC}   & GPIO 2  & Tín hiệu phân biệt Command (Low) / Data (High) \\
-        \hline
-        \textbf{TFT\_BL}   & GPIO 27 \& 21 & Điều khiển đóng mở và độ sáng đèn nền LED \\
-        \hline
-        \textbf{TOUCH\_CS} & GPIO 33 & Chọn chip điều khiển cảm ứng điện trở XPT2046 \\
-        \hline
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
+% \begin{table}[htbp]
+%     \centering
+%     \caption{Cấu hình chân kết nối màn hình ST7796 trên bo mạch ESP32-3248S035R}
+%     \label{tab:cyd_pinout}
+%     \begin{adjustbox}{width=1\textwidth,center=\textwidth}
+%     \begin{tabular}{|l|c|l|}
+%         \hline
+%         \textbf{Tín hiệu màn hình} & \textbf{Chân ESP32} & \textbf{Ghi chú chức năng kỹ thuật} \\
+%         \hline
+%         \textbf{TFT\_MOSI} & GPIO 13 & Đường dữ liệu SPI Master Out Slave In \\
+%         \hline
+%         \textbf{TFT\_MISO} & GPIO 12 & Đường dữ liệu SPI Master In Slave Out \\
+%         \hline
+%         \textbf{TFT\_SCLK} & GPIO 14 & Xung đồng hồ SPI định thời ở \SI{40}{\mega\hertz} \\
+%         \hline
+%         \textbf{TFT\_CS}   & GPIO 15 & Tín hiệu chọn chip màn hình (Active Low) \\
+%         \hline
+%         \textbf{TFT\_DC}   & GPIO 2  & Tín hiệu phân biệt Command (Low) / Data (High) \\
+%         \hline
+%         \textbf{TFT\_BL}   & GPIO 27 \& 21 & Điều khiển đóng mở và độ sáng đèn nền LED \\
+%         \hline
+%         \textbf{TOUCH\_CS} & GPIO 33 & Chọn chip điều khiển cảm ứng điện trở XPT2046 \\
+%         \hline
+%     \end{tabular}
+%     \end{adjustbox}
+% \end{table}
 
-\subsection{Thiết kế Node chấp hành và mạch công suất bảo vệ}
-\subsubsection{Mạch điều khiển máy bơm nước mini và van điện từ}
-Máy bơm nước \SI{12}{\volt} DC và van điện từ tưới nhỏ giọt là các tải có tính cảm kháng cao ($L$). Khi ngắt dòng điện đột ngột, từ trường trong cuộn dây sụp đổ sẽ sinh ra một sức điện động tự cảm ngược cực lớn theo định luật Faraday:
-\begin{equation}
-    V_{spike} = -L \frac{di}{dt}
-    \label{eq:flyback_voltage}
-\end{equation}
-Điện áp xung nhọn $V_{spike}$ có thể đạt hàng trăm volt, dễ dàng đánh thủng bán dẫn điều khiển và gây nhiễu điện từ (EMI) làm treo vi điều khiển.
-Để loại trừ triệt để nguy cơ này, mạch công suất được thiết kế với hai tầng bảo vệ nghiêm ngặt:
-\begin{enumerate}[label=\textbf{\alph*)}]
-    \item \textbf{Cách ly quang học (Optocoupler Isolation)}: Tín hiệu kích từ chân GPIO của vi điều khiển được đưa qua optocoupler PC817. Cách ly điện thế hoàn toàn giữa miền logic \SI{3.3}{\volt} của ESP32 và miền công suất \SI{12}{\volt} của động cơ.
-    \item \textbf{Diode dập xung ngược (Flyback Diode)}: Mắc một diode chỉnh lưu tốc độ cao 1N4007 (hoặc Schottky diode SS34) phân cực ngược song song trực tiếp trên hai cực của cuộn dây động cơ bơm và van điện từ. Khi đóng ngắt, dòng điện xả tự cảm sẽ tuần hoàn khép kín qua diode và cuộn dây cho đến khi tiêu tán hết, triệt tiêu hoàn toàn xung điện áp cao áp.
-\end{enumerate}
-
-\subsubsection{Mạch điều khiển góc quay động cơ Servo mái che mưa}
-Cơ cấu đóng mở mái che bảo vệ vườn sử dụng động cơ Servo SG90 (hoặc MG996R cho tải trọng lớn). Động cơ được cấp nguồn \SI{5}{\volt} DC riêng biệt và nhận tín hiệu điều khiển vị trí góc quay qua kỹ thuật điều chế độ rộng xung PWM tần số \SI{50}{\hertz} (chu kỳ $T = \SI{20}{\milli\second}$):
-\begin{itemize}
-    \item Góc \ang{0} (mái che mở hoàn toàn): Độ rộng xung $t_{high} = \SI{1.0}{\milli\second}$.
-    \item Góc \ang{90} (mái che đóng bảo vệ khi mưa): Độ rộng xung $t_{high} = \SI{1.5}{\milli\second}$.
-    \item Góc \ang{180} (vị trí cực hạn): Độ rộng xung $t_{high} = \SI{2.0}{\milli\second}$.
+\subsection{Thiết kế Phân hệ Cloud Server và Hạ tầng mạng}
+Phân hệ Cloud Server đóng vai trò trái tim kết nối của toàn bộ giải pháp IoT:
+\begin{itemize}[label=-]
+    \item \textbf{Máy chủ môi giới MQTT (MQTT Broker)}: Triển khai phần mềm mã nguồn mở Eclipse Mosquitto hoặc EMQX trên máy chủ ảo đám mây, lắng nghe tại các cổng tiêu chuẩn TCP 1883 (kết nối nội bộ LAN) và WebSocket bảo mật WSS cổng 443 với chứng chỉ số TLS/SSL.
+    \vspace{-10pt}
+    \item \textbf{Cloud Web Dashboard}: Cung cấp màn hình hiển thị giám sát trên nền tảng web (như ThingsBoard, Grafana hoặc Node-RED Dashboard), cho phép người quản lý nông trại theo dõi liên tục biểu đồ vi khí hậu và lịch sử cảnh báo ở bất kỳ đâu thông qua trình duyệt web trên máy tính hoặc điện thoại thông minh.
+    \vspace{-10pt}
+    \item \textbf{Cơ chế Webserver nhúng cấu hình tại chỗ}: Trên Node cảm biến ESP32-S3, một Webserver bất đồng bộ (AsyncWebServer) được kích hoạt song song ở chế độ AP+STA. Kỹ thuật viên có thể sử dụng nút bấm BOOT (GPIO 0) kích hoạt mạng Wi-Fi cấu hình \texttt{miotGarden-<mac4>} với địa chỉ IP \texttt{192.168.4.1} để hiệu chỉnh nhanh ngưỡng cảnh báo, địa chỉ MQTT Broker và cấu hình chân RS485 mà không cần nạp lại firmware.
 \end{itemize}
 
-\subsection{Thiết kế hệ thống nguồn cấp và chống sụt áp}
-Một trong những nguyên nhân hàng đầu gây mất ổn định và khởi động lại ngẫu nhiên (brownout reset) trong các hệ thống nhúng có động cơ là hiện tượng sụt áp tức thời trên đường nguồn khi máy bơm khởi động. Để khắc phục, hệ thống được thiết kế tầng nguồn nhiều cấp:
-\begin{itemize}
-    \item \textbf{Nguồn sơ cấp}: Bộ nguồn chuyển mạch tổ ong AC-DC \SI{220}{\volt} AC sang \SI{12}{\volt} DC với dòng định mức \SI{3}{\ampere}, cung cấp trực tiếp cho máy bơm nước và van điện từ.
-    \item \textbf{Tầng hạ áp sơ cấp (Buck DC-DC LM2596)}: Hạ áp từ \SI{12}{\volt} xuống \SI{5}{\volt} với hiệu suất chuyển đổi $> 85\%$, cung cấp dòng lên tới \SI{2}{\ampere} cho động cơ servo, màn hình CYD và mạch relay.
-    \item \textbf{Tầng ổn áp thứ cấp (LDO AMS1117-3.3V)}: Cung cấp nguồn \SI{3.3}{\volt} ổn định cho ESP32 và các cảm biến đo lường.
-    \item \textbf{Mạng tụ bù và chống nhiễu}: Bố trí tụ hóa lớn \SI{1000}{\micro\farad} / \SI{25}{\volt} đặt sát chân nguồn vào của máy bơm để hấp thụ sụt áp đột ngột, kết hợp các tụ gốm phân tầng \SI{100}{\nano\farad} đặt sát chân VDD của ESP32 để lọc nhiễu tần số cao.
+\subsection{Thiết kế hệ thống nguồn cấp và mạch bảo vệ}
+Hệ thống cảm biến nhà kính hoạt động liên tục \SI{24}{\hour}/\SI{7}{\day} đòi hỏi nguồn cấp ổn định và cơ chế chống sụt áp tin cậy:
+\begin{itemize}[label=-]
+    \item \textbf{Nguồn sơ cấp}: Bộ nguồn chuyển mạch xoay chiều AC-DC Adapter \SI{220}{\volt} AC sang \SI{12}{\volt} DC với dòng định mức \SI{1}{\ampere}, cung cấp nguồn nuôi trực tiếp cho các cảm biến công nghiệp ES-CO2-01 (\SI{10}{\volt} - \SI{30}{\volt}) và RT-WS-N01-PE (\SI{5}{\volt} - \SI{30}{\volt}) qua dây cáp nguồn riêng.
+    \vspace{-10pt}
+    \item \textbf{Mạch hạ áp xung DC-DC MP2307DN Mini 360}: Module giảm áp đồng bộ tần số cao chuyển đổi từ nguồn \SI{12}{\volt} DC xuống mức điện áp chuẩn \SI{5.00}{\volt} ($\pm \SI{0.05}{\volt}$) với hiệu suất chuyển đổi vượt trội trên \SI{90}{\percent}. Nguồn \SI{5}{\volt} này được cấp vào chân \texttt{VIN} của bo mạch ESP32-S3 và mạch hiển thị CYD.
+    \vspace{-10pt}
+    \item \textbf{Tầng ổn áp thứ cấp LDO \SI{3.3}{\volt}}: IC ổn áp tuyến tính nội bộ AMS1117-3.3V tạo ra điện áp logic \SI{3.3}{\volt} cực kỳ sạch cho nhân vi xử lý, bộ nhớ Flash và chân VCC của module chuyển đổi RS485-TTL.
+    \vspace{-10pt}
+    \item \textbf{Hệ thống lọc nguồn và tiếp địa chung (Common Ground)}: Để loại trừ hiện tượng trôi mức điện áp đất giữa các thiết bị đo công nghiệp và vi điều khiển, đường cực âm GND của nguồn 12V, module Buck Mini 360, hai cảm biến RS485 và ESP32 được kết nối chung vào một thanh bus GND duy nhất. Mạch trang bị thêm các tụ lọc hóa \SI{470}{\micro\farad} / \SI{25}{\volt} và tụ gốm \SI{100}{\nano\farad} chống nhiễu cao tần trên đường nguồn.
 \end{itemize}

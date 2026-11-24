@@ -1,6 +1,6 @@
 /**
  * @file main.cpp
- * @brief Smart Garden Central Display Node — Firmware Entry Point
+ * @brief Smart Garden Central Display Node â€” Firmware Entry Point
  *
  * Runs on ESP32-3248S035R (ST7796 3.5"" TFT, 480x320).
  * Orchestrates ST7796 display HAL, LVGL 9 dashboard UI, and ESP-NOW receiver.

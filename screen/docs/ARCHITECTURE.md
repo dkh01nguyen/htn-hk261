@@ -1,8 +1,8 @@
-# ESP32 Smart Garden Display Node — Architecture & System Design
+# ESP32 Smart Garden Display Node â€” Architecture & System Design
 
 ## 1. Overview & System Topology
 
-The **ESP32-3248S035R** serves as the Central Display and Alert Node in the Smart Garden embedded system. It receives wireless telemetry and warning notifications directly from outdoor sensor nodes across peer-to-peer **ESP-NOW** (IEEE 802.11 action frames) and renders them in real-time on a 3.5" 480×320 ST7796 TFT display running **LVGL 9**.
+The **ESP32-3248S035R** serves as the Central Display and Alert Node in the Smart Garden embedded system. It receives wireless telemetry and warning notifications directly from outdoor sensor nodes across peer-to-peer **ESP-NOW** (IEEE 802.11 action frames) and renders them in real-time on a 3.5" 480Ã—320 ST7796 TFT display running **LVGL 9**.
 
 ```mermaid
 flowchart TD
@@ -16,10 +16,10 @@ flowchart TD
     end
 
     subgraph DisplayNode["Central Display Node (ESP32-3248S035R)"]
-        RX["espnow_receiver.cpp<br/>• Non-blocking WiFi Promiscuous filter<br/>• FreeRTOS Queue (depth 16)"]
-        CORE["main.cpp<br/>• Consumer loop & event dispatch"]
-        UI["ui.c (LVGL 9)<br/>• 20px Rounded Card Layout<br/>• 90s Temperature Line Chart<br/>• Humidity & Light Arc Gauges<br/>• 5-Event Circular Alert Log"]
-        HAL["display_hal.cpp<br/>• ST7796 40MHz SPI Driver<br/>• Partial Double Buffering (12 lines)"]
+        RX["espnow_receiver.cpp<br/>â€¢ Non-blocking WiFi Promiscuous filter<br/>â€¢ FreeRTOS Queue (depth 16)"]
+        CORE["main.cpp<br/>â€¢ Consumer loop & event dispatch"]
+        UI["ui.c (LVGL 9)<br/>â€¢ 20px Rounded Card Layout<br/>â€¢ 90s Temperature Line Chart<br/>â€¢ Humidity & Light Arc Gauges<br/>â€¢ 5-Event Circular Alert Log"]
+        HAL["display_hal.cpp<br/>â€¢ ST7796 40MHz SPI Driver<br/>â€¢ Partial Double Buffering (12 lines)"]
         SCREEN[["3.5'' 480x320 TFT LCD"]]
 
         RX --> CORE
@@ -39,16 +39,16 @@ flowchart TD
 ```
 screen/
 +-- include/
-¦   +-- telemetry_data.h        # SmartGardenPacket packed struct & channel config
+Â¦   +-- telemetry_data.h        # SmartGardenPacket packed struct & channel config
 +-- src/
-¦   +-- main.cpp                # Firmware lifecycle & queue polling loop
-¦   +-- display_hal.h/.cpp      # ST7796 hardware abstraction & LVGL 9 driver
-¦   +-- espnow_receiver.h/.cpp  # FreeRTOS-backed ESP-NOW receiver
-¦   +-- ui.h/.c                 # LVGL 9 widget hierarchy & 1Hz chart timer
-¦   +-- ui_theme.h              # 5-color palette & 20px radius tokens
-¦   +-- lv_conf.h               # Tuned LVGL 9 memory & widget configuration
+Â¦   +-- main.cpp                # Firmware lifecycle & queue polling loop
+Â¦   +-- display_hal.h/.cpp      # ST7796 hardware abstraction & LVGL 9 driver
+Â¦   +-- espnow_receiver.h/.cpp  # FreeRTOS-backed ESP-NOW receiver
+Â¦   +-- ui.h/.c                 # LVGL 9 widget hierarchy & 1Hz chart timer
+Â¦   +-- ui_theme.h              # 5-color palette & 20px radius tokens
+Â¦   +-- lv_conf.h               # Tuned LVGL 9 memory & widget configuration
 +-- docs/
-¦   +-- ARCHITECTURE.md         # Technical architecture specification
+Â¦   +-- ARCHITECTURE.md         # Technical architecture specification
 +-- platformio.ini              # Pin definitions & compile flags
 +-- README.md                   # Operational guide
 ```

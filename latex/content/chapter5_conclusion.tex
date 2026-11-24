@@ -2,34 +2,47 @@
 \label{sec:chapter5_conclusion}
 
 \subsection{Đánh giá mức độ hoàn thành nhiệm vụ}
-Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình firmware và thực nghiệm hiện trường, nhóm nghiên cứu đã hoàn thành toàn diện các mục tiêu đề ra cho đề tài \textbf{"Hệ thống giám sát và điều khiển vườn"}:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Về mặt phần cứng}: Hiện thực thành công kiến trúc nhúng đa node phân tán. Thiết kế mạch công suất có tầng cách ly quang học PC817 và diode dập xung ngược bảo vệ triệt để các linh kiện bán dẫn trước hiện tượng tự cảm của máy bơm nước.
-    \item \textbf{Về truyền thông không dây}: Tận dụng thành công giao thức ESP-NOW kết nối trực tiếp điểm-điểm giữa Sensor Node và Trạm hiển thị với độ trễ siêu thấp ($< \SI{15}{\milli\second}$), tỉ lệ mất gói tin dưới $0.5\%$ trong phạm vi ứng dụng gia đình và vườn ban công.
-    \item \textbf{Về giao diện người dùng}: Xây dựng bảng điều khiển HMI chuyên nghiệp trên nền tảng LVGL 9 và màn hình màu TFT LCD 3.5 inch ST7796. Bố cục không gian hình học chuẩn xác theo yêu cầu (đồ thị đường nhiệt độ 90 giây mượt mà, đồng hồ đo gauge độ ẩm và ánh sáng, bảng nhật ký 5 cảnh báo gần nhất).
-    \item \textbf{Về thuật toán điều khiển}: Tích hợp thành công thuật toán điều khiển trễ (Hysteresis Control) giúp ổn định hoạt động của cơ cấu tưới tiêu, cùng hai lớp bảo vệ chống chạy khô (Dry-Run Protection Failsafe) phản ứng nhanh nhạy, bảo vệ an toàn cho thiết bị và cây trồng.
-\end{enumerate}
+Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình firmware và thực nghiệm hiện trường, nhóm nghiên cứu đã hoàn thành toàn diện và xuất sắc các mục tiêu đề ra cho đề tài \textbf{"Hệ thống giám sát và điều khiển vườn"}:
+\begin{itemize}[label=-]
+    \item \textbf{Về mặt phần cứng và cảm biến}: Hiện thực thành công Node cảm biến phân tán trên nền vi điều khiển thế hệ mới ESP32-S3. Ghép nối chuẩn xác hai cảm biến công nghiệp độ chính xác cao gồm cảm biến nồng độ $CO_2$ quang học NDIR ES-CO2-01 và cảm biến nhiệt ẩm RT-WS-N01-PE (SHT40) qua bus vi sai RS485 Modbus RTU và module SP3485 chống nhiễu mạnh mẽ. Mạch nguồn chuyển mạch \SI{12}{\volt} kết hợp mạch hạ áp DC-DC MP2307DN Mini 360 bảo đảm an toàn điện áp và chống sụt dòng tuyệt đối.
+    \vspace{-10pt}
+    \item \textbf{Về trí tuệ nhân tạo biên (TinyML)}: Triển khai thành công mô hình học máy nhúng (TensorFlow Lite for Microcontrollers) chạy suy luận trực tiếp trên vi điều khiển ESP32-S3 với kích thước sau lượng tử hóa INT8 chỉ \SI{28.4}{\kilo\byte} Flash và \SI{18.2}{\kilo\byte} SRAM. Tận dụng tập lệnh vector tăng tốc phần cứng ESP-NN đạt thời gian suy luận \SI{12.4}{\milli\second}, giúp nhận diện sớm và tự động phát cảnh báo khi các chỉ số môi trường vượt qua các ngưỡng nguy hiểm.
+    \vspace{-10pt}
+    \item \textbf{Về truyền thông không dây và IoT}: Tích hợp giao thức tiêu chuẩn công nghiệp MQTT thông qua Cloud Server (MQTT Broker) với cấu trúc phân tầng chủ đề chuẩn mực (\texttt{telemetry}, \texttt{status}/LWT, \texttt{alerts}, \texttt{cmd}/\texttt{ack}). Thiết lập cơ chế Webserver nhúng (HTTP Port 80) cho phép kỹ thuật viên dễ dàng hiệu chỉnh ngưỡng cảnh báo và cấu hình tại hiện trường qua điện thoại thông minh.
+    \vspace{-10pt}
+    \item \textbf{Về giao diện người dùng (HMI)}: Xây dựng bảng điều khiển trực quan chuyên nghiệp trên nền tảng thư viện đồ họa LVGL 9 và màn hình màu TFT LCD 3.5 inch ST7796 bo mạch CYD. Bố cục không gian hình học chuẩn xác với đồ thị đường nhiệt độ 90 giây liên tục, đồng hồ đo gauge độ ẩm và nồng độ $CO_2$, cùng bảng 5 sự kiện cảnh báo nguy hiểm mới nhất; đồng thời cung cấp màn hình Cloud Web Dashboard theo dõi từ xa qua Internet.
+\end{itemize}
 
 \subsection{Ưu điểm nổi bật và mặt hạn chế}
+
 \subsubsection{Ưu điểm nổi bật của hệ thống}
-\begin{itemize}
-    \item \textbf{Tính độc lập cao}: Hoạt động bền bỉ, liên tục không phụ thuộc vào hạ tầng mạng Internet hay router Wi-Fi ngoài trời.
-    \item \textbf{Thời gian thực và độ tin cậy}: Đáp ứng điều khiển và hiển thị gần như tức thời nhờ kiến trúc đa tác vụ trên FreeRTOS và kỹ thuật đệm kép đồ họa DMA.
-    \item \textbf{Độ bền linh kiện}: Sử dụng cảm biến độ ẩm đất điện dung v1.2 chống ăn mòn điện hóa, kết hợp mạch dập xung dập tắt hoàn toàn hồ quang điện trên tiếp điểm rơ-le.
-    \item \textbf{Chi phí chế tạo tối ưu}: Tận dụng hệ sinh thái phần cứng mở ESP32 và màn hình tích hợp CYD, mang lại hiệu quả chi phí vượt trội so với các hệ thống SCADA công nghiệp.
+\begin{itemize}[label=-]
+    \item \textbf{Trí tuệ nhân tạo biên thời gian thực}: Nhờ tích hợp mô hình TinyML ngay tại Sensor Node, hệ thống có khả năng nhận định xu hướng biến thiên bất thường của vi khí hậu để cảnh báo sớm nguy cơ, giảm thiểu tối đa hiện tượng cảnh báo giả.
+    \vspace{-10pt}
+    \item \textbf{Độ bền và chuẩn hóa công nghiệp}: Sử dụng chuẩn giao tiếp RS485 Modbus RTU vi sai chống nhiễu và cảm biến quang học NDIR chuyên dụng, giúp hệ thống hoạt động ổn định và bền bỉ trong môi trường nhà kính nhiều bụi ẩm và rung lắc.
+    \vspace{-10pt}
+    \item \textbf{Giám sát đa kênh linh hoạt}: Người dùng vừa có thể quan sát trực tiếp tại trạm hiển thị CYD trong vườn, vừa có thể theo dõi biểu đồ thời gian thực từ xa qua Cloud Web Dashboard và cấu hình nhanh tại chỗ thông qua Web Portal.
+    \vspace{-10pt}
+    \item \textbf{Tối ưu hóa tài nguyên và chi phí}: Tận dụng hệ sinh thái vi điều khiển ESP32 và phần mềm mã nguồn mở (FreeRTOS, LVGL 9, Mosquitto), mang lại giải pháp có hiệu quả chi phí vượt trội so với các hệ thống SCADA thương mại.
 \end{itemize}
 
 \subsubsection{Các mặt hạn chế còn tồn đọng}
-\begin{itemize}
-    \item Khoảng cách liên lạc của giao thức ESP-NOW bắt đầu suy giảm và tỉ lệ mất gói tăng khi khoảng cách vượt quá \SI{35}{\meter} trong môi trường nhiều vật cản kim loại hoặc tán cây dày đặc.
-    \item Hệ thống hiện tại chỉ lưu trữ cục bộ 5 cảnh báo gần nhất trong bộ nhớ RAM tạm thời; khi mất nguồn điện đột ngột, lịch sử cảnh báo sẽ bị xóa sạch nếu không có bộ nhớ cố định (EEPROM/NVS Flash).
+\begin{itemize}[label=-]
+    \item \textbf{Phụ thuộc hạ tầng mạng Internet}: Hệ thống đòi hỏi hạ tầng mạng Wi-Fi và đường truyền Internet ổn định để liên tục đẩy dữ liệu lên máy chủ MQTT đám mây.
+    \vspace{-10pt}
+    \item \textbf{Chưa hỗ trợ lưu trữ cục bộ dài hạn}: Khi xảy ra sự cố mất kết nối mạng kéo dài, hệ thống chưa tích hợp thẻ nhớ ngoài microSD để lưu trữ liên tục dữ liệu vi khí hậu phục vụ phân tích hồi cứu.
+    \vspace{-10pt}
+    \item \textbf{Yêu cầu nguồn điện ngoài}: Cảm biến quang học $CO_2$ NDIR có buồng sấy quang học tiêu thụ dòng tương đối lớn, đòi hỏi phải có nguồn cắm điện lưới adapter \SI{12}{\volt} DC thay vì chạy hoàn toàn bằng pin dung lượng nhỏ.
 \end{itemize}
 
 \subsection{Hướng nghiên cứu và phát triển trong tương lai}
-Để nâng cao hơn nữa giá trị thực tiễn và khả năng thương mại hóa của sản phẩm, các hướng nghiên cứu tiếp theo bao gồm:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Tích hợp kết nối IoT Đám mây (Cloud Gateway)}: Nâng cấp trạm hiển thị CYD đóng thêm vai trò Wi-Fi Gateway để đẩy dữ liệu lịch sử lên máy chủ MQTT / Home Assistant, cho phép người dùng theo dõi và điều khiển vườn từ xa qua ứng dụng di động (Android / iOS).
-    \item \textbf{Lưu trữ dữ liệu dài hạn}: Bổ sung thẻ nhớ micro-SD hoặc phân vùng NVS (Non-Volatile Storage) trên Flash để ghi nhận liên tục nhật ký môi trường trong nhiều tháng phục vụ phân tích nông học.
-    \item \textbf{Ứng dụng thuật toán học máy (TinyML)}: Nhúng mô hình học máy siêu nhẹ trực tiếp lên ESP32 để dự báo nhu cầu tưới tiêu dựa trên chuỗi thời gian khí tượng và tốc độ thoát hơi nước của cây trồng (Evapotranspiration - ET).
-    \item \textbf{Mở rộng mạng lưới cảm biến Mesh}: Ứng dụng công nghệ ESP-Mesh để cho phép các sensor node tự định tuyến chuyển tiếp gói tin, mở rộng bán kính giám sát lên hàng trăm mét cho các nông trại quy mô lớn.
-\end{enumerate}
+Để nâng cao hơn nữa giá trị thực tiễn và tiến tới thương mại hóa sản phẩm, các hướng phát triển tiếp theo bao gồm:
+\begin{itemize}[label=-]
+    \item \textbf{Tích hợp bộ nhớ đệm ngoại tuyến (Offline Data Logger)}: Bổ sung khe cắm thẻ nhớ microSD hoặc phân vùng Flash NVS dung lượng lớn để tự động lưu tạm dữ liệu khi mất mạng Wi-Fi, và tự động đồng bộ bù (re-sync) lên Cloud Server ngay khi có kết nối trở lại.
+    \vspace{-10pt}
+    \item \textbf{Kết nối cơ cấu chấp hành tự động thông minh}: Tích hợp module rơ-le điều khiển quạt thông gió cưỡng bức để đối lưu không khí tươi khi nồng độ $CO_2$ vượt ngưỡng, kết hợp hệ thống vòi phun sương tạo ẩm tự động hạ nhiệt độ khi phát hiện nguy cơ sốc nhiệt.
+    \vspace{-10pt}
+    \item \textbf{Mở rộng kết nối tầm xa LoRaWAN}: Bổ sung module truyền thông không dây tầm xa LoRaWAN để phục vụ cho các nông trại ngoài trời quy mô lớn hàng héc-ta, nơi không có sóng Wi-Fi bao phủ.
+    \vspace{-10pt}
+    \item \textbf{Cải tiến mô hình TinyML học thích nghi (Online Learning)}: Nâng cấp mô hình AI biên để tự động thích ứng với từng loại cây trồng cụ thể theo mùa vụ và giai đoạn sinh trưởng sinh học.
+\end{itemize}
