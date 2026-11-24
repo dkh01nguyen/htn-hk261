@@ -32,7 +32,7 @@ leaf/firmware/.vscode/*
 leaf/**/.pio/**
 leaf/**/__pycache__/**
 leaf/**/*.code-workspace
-leaf/AGENTS.md
+!leaf/AGENTS.md
 leaf/CLAUDE.md
 leaf/GEMINI.md
 leaf/PROMPTS.md
