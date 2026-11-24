@@ -51,24 +51,19 @@ ký cảnh báo an toàn.
 \subsection{Tổng quan kiến trúc hệ thống}
 Hệ thống được thiết kế theo cấu trúc mạng phân tán gồm ba phân hệ chính:
 \begin{itemize}[label=-]
-    \item \textbf{Node cảm biến (Sensor Node)}: Sử dụng bo mạch ESP32U đóng vai trò là thiết bị đầu cuối
+    \item \textbf{Node cảm biến:} Sử dụng bo mạch ESP32-S3 đóng vai trò là thiết bị đầu cuối
         đặt trực tiếp tại khu vực cây trồng, định kỳ quét tín hiệu tương tự (ADC) và tín hiệu số 
-        (RS485 sant TTL/UART) từ các cảm biến, đóng gói dữ liệu và phát quảng bá gói tin telemetry.
-    \vspace{-10pt}
-    \item \textbf{Trạm giám sát và hiển thị trung tâm}: Sử dụng bo mạch ESP32-3248S035R (thường gọi là CYD - Cheap Yellow Display) tích hợp vi xử lý 
-        ESP32 và màn hình TFT LCD 3.5 inch. Trạm đóng vai trò làm điểm hội tụ dữ liệu, 
-        xử lý gói tin và kết xuất đồ họa lên màn hình.
-    \vspace{-10pt}
-    \item \textbf{Node cơ cấu chấp hành (Actuator Node)}: Tích hợp mô hình học
-         máy nhúng (TinyML) trực tiếp trên bo mạch ESP32-S3 để thực hiện 
-         suy luận cục bộ tại biên. Node đóng vai trò tiếp nhận dữ liệu telemetry 
-         từ Node cảm biến, phân tích và tự động đưa ra các cảnh báo tức
+        (RS485 sang TTL/UART) từ các cảm biến, đóng gói dữ liệu và phát quảng bá gói tin telemetry; đồng thời tích hợp mô hình học
+         máy nhúng (TinyML) để thực hiện suy luận cục bộ tại biên. phân tích và tự động đưa ra các cảnh báo tức
         thời khi các chỉ số môi trường vượt qua các ngưỡng định sẵn.
+    \vspace{-10pt}
+    \item \textbf{Màn hình hiển thị:} Sử dụng bo mạch ESP32-3248S035R (thường gọi là CYD - Cheap Yellow Display) tích hợp vi xử lý 
+        ESP32 và màn hình TFT LCD 3.5 inch. Trạm đóng vai trò làm điểm nhận dữ liệu và hiển thị lên màn hình.
+    \vspace{-10pt}
+    \item \textbf{Cloud Server:} Hiện thực một MQTT Broker đóng vai trò kết nối giữa màn hình hiển thị và node cảm biến.
 \end{itemize}
 
-\subsection{Phân tích yêu cầu hệ thống (System Requirements Specification)}
-
-\subsubsection{Yêu cầu chức năng}
+\subsection{Phân tích yêu cầu hệ thống}
 Các yêu cầu chức năng cốt lõi của hệ thống được tổng hợp trong Bảng~\ref{tab:functional_req}.
 
 \begin{table}[htbp]
@@ -82,19 +77,10 @@ Các yêu cầu chức năng cốt lõi của hệ thống được tổng hợp
         \hline
         \textbf{FR-01} & Đo đạc đa thông số vi khí hậu & Hệ thống phải định kỳ đọc giá trị nhiệt độ, độ ẩm môi trường và nồng độ $CO_2$ từ cảm biến \\
         \hline
-        \textbf{FR-02} & Truyền tin không dây ESP-NOW & Sensor Node đóng gói dữ liệu telemetry vào cấu trúc nhị phân chuẩn và gửi đến Display Node qua giao thức ESP-NOW với cơ chế xác nhận gói tin. \\
+        \textbf{FR-02} & Truyền tin không dây & Node cảm biến đóng gói dữ liệu telemetry vào cấu trúc và gửi đến Broker qua giao thức MQTT; Webserver để điều chỉnh tại chỗ. \\
         \hline
-        \textbf{FR-03} & Hiển thị trực quan Dashboard & Trạm hiển thị phải vẽ đường biểu diễn nhiệt độ trong 90 giây gần nhất, hiển thị đồng hồ đo và bảng 5 thông báo cảnh báo mới nhất. \\
+        \textbf{FR-03} & Hiển thị trực quan & Màn hình hiển thị vẽ đường biểu diễn nhiệt độ trong 90 giây gần nhất, hiển thị đồng hồ đo và bảng 5 thông báo cảnh báo mới nhất. Cloud Server có màn hình hiển thị để quan sát từ Server.\\
         \hline
     \end{tabular}
     \end{adjustbox}
 \end{table}
-
-\subsubsection{Yêu cầu phi chức năng}
-Hệ thống nhúng phải đáp ứng các chỉ tiêu chất lượng nghiêm ngặt:
-\begin{itemize}[label=-]
-    \vspace{-10pt}
-    \item \textbf{NFR-01 (Tính thời gian thực)}: Độ trễ kể từ khi cảm biến đo đạc đến khi hiển thị kết quả không quá \SI{100}{\milli\second}.    \vspace{-10pt}
-    \item \textbf{NFR-02 (Độ bền)}: Hệ thống có khả năng vận hành liên tục 24/7 mà không xảy ra hiện tượng treo vi điều khiển.
-    \vspace{-10pt}
-\end{itemize}
