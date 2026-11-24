@@ -17,13 +17,11 @@ Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập tr
 
 \subsubsection{Ưu điểm nổi bật của hệ thống}
 \begin{itemize}[label=-]
-    \item \textbf{Trí tuệ nhân tạo biên thời gian thực}: Nhờ tích hợp mô hình TinyML ngay tại Sensor Node, hệ thống có khả năng nhận định xu hướng biến thiên bất thường của vi khí hậu để cảnh báo sớm nguy cơ, giảm thiểu tối đa hiện tượng cảnh báo giả.
+    \item \textbf{Trí tuệ nhân tạo biên thời gian thực}: Nhờ tích hợp mô hình TinyML ngay
+     tại Sensor Node, hệ thống có khả năng nhận biết tình trạng hiện tại của khí hậu để cảnh báo cho người dùng.
     \vspace{-10pt}
-    \item \textbf{Độ bền và chuẩn hóa công nghiệp}: Sử dụng chuẩn giao tiếp RS485 Modbus RTU vi sai chống nhiễu và cảm biến quang học NDIR chuyên dụng, giúp hệ thống hoạt động ổn định và bền bỉ trong môi trường nhà kính nhiều bụi ẩm và rung lắc.
+    \item \textbf{Giám sát đa kênh linh hoạt}: Người dùng vừa có thể quan sát trực tiếp tại màn hình hiển thị CYD, vừa có thể theo dõi biểu đồ thời gian thực từ xa qua Web Dashboard và cấu hình tại chỗ thông qua Web Portal.
     \vspace{-10pt}
-    \item \textbf{Giám sát đa kênh linh hoạt}: Người dùng vừa có thể quan sát trực tiếp tại trạm hiển thị CYD trong vườn, vừa có thể theo dõi biểu đồ thời gian thực từ xa qua Cloud Web Dashboard và cấu hình nhanh tại chỗ thông qua Web Portal.
-    \vspace{-10pt}
-    \item \textbf{Tối ưu hóa tài nguyên và chi phí}: Tận dụng hệ sinh thái vi điều khiển ESP32 và phần mềm mã nguồn mở (FreeRTOS, LVGL 9, Mosquitto), mang lại giải pháp có hiệu quả chi phí vượt trội so với các hệ thống SCADA thương mại.
 \end{itemize}
 
 \subsubsection{Các mặt hạn chế còn tồn đọng}
@@ -32,7 +30,6 @@ Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập tr
     \vspace{-10pt}
     \item \textbf{Chưa hỗ trợ lưu trữ cục bộ dài hạn}: Khi xảy ra sự cố mất kết nối mạng kéo dài, hệ thống chưa tích hợp thẻ nhớ ngoài microSD để lưu trữ liên tục dữ liệu vi khí hậu phục vụ phân tích hồi cứu.
     \vspace{-10pt}
-    \item \textbf{Yêu cầu nguồn điện ngoài}: Cảm biến quang học $CO_2$ NDIR có buồng sấy quang học tiêu thụ dòng tương đối lớn, đòi hỏi phải có nguồn cắm điện lưới adapter \SI{12}{\volt} DC thay vì chạy hoàn toàn bằng pin dung lượng nhỏ.
 \end{itemize}
 
 \subsection{Hướng nghiên cứu và phát triển trong tương lai}
@@ -40,9 +37,9 @@ Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập tr
 \begin{itemize}[label=-]
     \item \textbf{Tích hợp bộ nhớ đệm ngoại tuyến (Offline Data Logger)}: Bổ sung khe cắm thẻ nhớ microSD hoặc phân vùng Flash NVS dung lượng lớn để tự động lưu tạm dữ liệu khi mất mạng Wi-Fi, và tự động đồng bộ bù (re-sync) lên Cloud Server ngay khi có kết nối trở lại.
     \vspace{-10pt}
-    \item \textbf{Kết nối cơ cấu chấp hành tự động thông minh}: Tích hợp module rơ-le điều khiển quạt thông gió cưỡng bức để đối lưu không khí tươi khi nồng độ $CO_2$ vượt ngưỡng, kết hợp hệ thống vòi phun sương tạo ẩm tự động hạ nhiệt độ khi phát hiện nguy cơ sốc nhiệt.
+    \item \textbf{Bổ sung thiết bị và các kết nối cơ cấu chấp hành tự động thông minh}: Tích hợp module rơ-le điều khiển quạt thông gió cưỡng bức để đối lưu không khí tươi khi nồng độ $CO_2$ vượt ngưỡng, kết hợp hệ thống vòi phun sương tạo ẩm tự động hạ nhiệt độ khi phát hiện nguy cơ sốc nhiệt.
     \vspace{-10pt}
-    \item \textbf{Mở rộng kết nối tầm xa LoRaWAN}: Bổ sung module truyền thông không dây tầm xa LoRaWAN để phục vụ cho các nông trại ngoài trời quy mô lớn hàng héc-ta, nơi không có sóng Wi-Fi bao phủ.
+    \item \textbf{Mở rộng kết nối tầm xa qua chip 4G}: Bổ sung module chip 4G để phục vụ cho các nông trại ngoài trời quy mô lớn.
     \vspace{-10pt}
     \item \textbf{Cải tiến mô hình TinyML học thích nghi (Online Learning)}: Nâng cấp mô hình AI biên để tự động thích ứng với từng loại cây trồng cụ thể theo mùa vụ và giai đoạn sinh trưởng sinh học.
 \end{itemize}
