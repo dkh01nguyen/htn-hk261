@@ -56,5 +56,8 @@ leaf/firmware/sdkconfig.esp32dev_mock
 presentation/~*.pptx
 presentation/~*.pdf
 
+# Allow ESP32-S3 project
+!leaf-esp32-s3/**
+
 # Keep .gitignore itself tracked
 !.gitignore

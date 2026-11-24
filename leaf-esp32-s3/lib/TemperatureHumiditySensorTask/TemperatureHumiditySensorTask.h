@@ -1,0 +1,6 @@
+#ifndef MIOT_TEMPERATURE_HUMIDITY_SENSOR_TASK_H
+#define MIOT_TEMPERATURE_HUMIDITY_SENSOR_TASK_H
+
+void temperatureHumiditySensorTask(void* parameter);
+
+#endif  // MIOT_TEMPERATURE_HUMIDITY_SENSOR_TASK_H
