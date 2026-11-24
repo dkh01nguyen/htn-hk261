@@ -1,10 +1,12 @@
-/**
+﻿/**
  * @file ui.c
  * @brief Smart Garden Display UI Implementation for ESP32-3248S035R (LVGL 9).
+ * Features Temperature Line Chart (90s), Humidity Gauge, CO2 ppm Gauge, and Alert Log Box in English.
  */
 
 #include "ui.h"
 #include "ui_theme.h"
+#include "mqtt_receiver.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -17,17 +19,17 @@ static lv_obj_t *lbl_temp_val = NULL;
 static lv_obj_t *arc_humidity = NULL;
 static lv_obj_t *lbl_hum_val = NULL;
 
-static lv_obj_t *arc_light = NULL;
-static lv_obj_t *lbl_light_val = NULL;
+static lv_obj_t *arc_co2 = NULL;
+static lv_obj_t *lbl_co2_val = NULL;
 
 static lv_obj_t *lbl_alert_rows[MAX_RECENT_ALERTS];
 static lv_obj_t *lbl_conn_status = NULL;
 
 // -- Internal State ----------------------------------------------------
-static float s_latest_temp = 25.0f;
-static float s_latest_hum = 50.0f;
-static float s_latest_light = 50.0f;
-static bool  s_has_received_packet = false;
+static float    s_latest_temp = 25.0f;
+static float    s_latest_hum = 50.0f;
+static uint16_t s_latest_co2 = 400;
+static bool     s_has_received_packet = false;
 static uint32_t s_last_packet_millis = 0;
 
 static GardenAlert s_recent_alerts[MAX_RECENT_ALERTS];
@@ -46,7 +48,6 @@ static void styles_init(void)
     lv_style_set_border_width(&style_card, 1);
     lv_style_set_radius(&style_card, WIDGET_RADIUS);
     lv_style_set_pad_all(&style_card, 8);
-    // clip_corner removed: in LVGL 9 it allocates ARGB8888 sub-layer which drops top 20px on ESP32
 
     lv_style_init(&style_chart_bg);
     lv_style_set_bg_color(&style_chart_bg, COL_SCREEN_BG);
@@ -60,7 +61,6 @@ static void styles_init(void)
 // -- Build Temperature Card (3/5 Screen Width) -------------------------
 static void build_temp_card(lv_obj_t *parent)
 {
-    // Width ~274px, Height ~154px
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, 274, 154);
     lv_obj_add_style(card, &style_card, 0);
@@ -79,7 +79,7 @@ static void build_temp_card(lv_obj_t *parent)
     lv_obj_set_scrollable(header, false);
 
     lv_obj_t *lbl_title = lv_label_create(header);
-    lv_label_set_text(lbl_title, LV_SYMBOL_CHARGE " NHIET DO");
+    lv_label_set_text(lbl_title, LV_SYMBOL_CHARGE " TEMPERATURE");
     lv_obj_set_style_text_color(lbl_title, COL_CYAN, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
@@ -97,7 +97,7 @@ static void build_temp_card(lv_obj_t *parent)
     lv_chart_set_point_count(chart_temp, CHART_HISTORY_SECS);
     lv_chart_set_axis_range(chart_temp, LV_CHART_AXIS_PRIMARY_Y, 15, 45); // 15°C to 45°C
     lv_chart_set_div_line_count(chart_temp, 3, 5);
-    lv_obj_set_style_size(chart_temp, 0, 0, LV_PART_INDICATOR); // Hide circular points on line
+    lv_obj_set_style_size(chart_temp, 0, 0, LV_PART_INDICATOR);
 
     ser_temp = lv_chart_add_series(chart_temp, COL_CYAN, LV_CHART_AXIS_PRIMARY_Y);
     lv_chart_set_all_values(chart_temp, ser_temp, LV_CHART_POINT_NONE);
@@ -106,7 +106,6 @@ static void build_temp_card(lv_obj_t *parent)
 // -- Build Humidity Card (1/5 Screen Width) ----------------------------
 static void build_humidity_card(lv_obj_t *parent)
 {
-    // Width ~93px, Height ~154px
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, 93, 154);
     lv_obj_add_style(card, &style_card, 0);
@@ -116,7 +115,7 @@ static void build_humidity_card(lv_obj_t *parent)
 
     // Header: Icon + Title
     lv_obj_t *lbl_title = lv_label_create(card);
-    lv_label_set_text(lbl_title, LV_SYMBOL_TINT " DO AM");
+    lv_label_set_text(lbl_title, LV_SYMBOL_TINT " HUMIDITY");
     lv_obj_set_style_text_color(lbl_title, COL_AQUAMARINE, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
@@ -143,15 +142,14 @@ static void build_humidity_card(lv_obj_t *parent)
 
     // Sub-title
     lv_obj_t *lbl_sub = lv_label_create(card);
-    lv_label_set_text(lbl_sub, "Soil/Air");
+    lv_label_set_text(lbl_sub, "SHT40 (RH)");
     lv_obj_set_style_text_color(lbl_sub, COL_TEXT_MUTED, 0);
     lv_obj_set_style_text_font(lbl_sub, &lv_font_montserrat_12, 0);
 }
 
-// -- Build Light Card (1/5 Screen Width) -------------------------------
-static void build_light_card(lv_obj_t *parent)
+// -- Build CO2 Card (1/5 Screen Width, Unit ppm) -----------------------
+static void build_co2_card(lv_obj_t *parent)
 {
-    // Width ~93px, Height ~154px
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, 93, 154);
     lv_obj_add_style(card, &style_card, 0);
@@ -161,34 +159,35 @@ static void build_light_card(lv_obj_t *parent)
 
     // Header: Icon + Title
     lv_obj_t *lbl_title = lv_label_create(card);
-    lv_label_set_text(lbl_title, LV_SYMBOL_IMAGE " A.SANG");
+    lv_label_set_text(lbl_title, LV_SYMBOL_REFRESH " CO2");
     lv_obj_set_style_text_color(lbl_title, COL_SKY_BLUE, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
-    // Arc Gauge (76x76)
-    arc_light = lv_arc_create(card);
-    lv_obj_set_size(arc_light, 76, 76);
-    lv_arc_set_range(arc_light, 0, 100);
-    lv_arc_set_value(arc_light, 0);
-    lv_arc_set_bg_angles(arc_light, 135, 45);
-    lv_obj_remove_style(arc_light, NULL, LV_PART_KNOB);
-    lv_obj_set_clickable(arc_light, false);
+    // Arc Gauge (76x76, Range 0..2000 ppm)
+    arc_co2 = lv_arc_create(card);
+    lv_obj_set_size(arc_co2, 76, 76);
+    lv_arc_set_range(arc_co2, CO2_MIN_PPM, CO2_MAX_PPM);
+    lv_arc_set_value(arc_co2, 0);
+    lv_arc_set_bg_angles(arc_co2, 135, 45);
+    lv_obj_remove_style(arc_co2, NULL, LV_PART_KNOB);
+    lv_obj_set_clickable(arc_co2, false);
 
-    lv_obj_set_style_arc_color(arc_light, COL_DEEP_BLUE, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(arc_light, 6, LV_PART_MAIN);
-    lv_obj_set_style_arc_color(arc_light, COL_SKY_BLUE, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_width(arc_light, 6, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(arc_co2, COL_DEEP_BLUE, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(arc_co2, 6, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(arc_co2, COL_SKY_BLUE, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(arc_co2, 6, LV_PART_INDICATOR);
 
-    // Centered percentage label
-    lbl_light_val = lv_label_create(arc_light);
-    lv_label_set_text(lbl_light_val, "-- %");
-    lv_obj_set_style_text_color(lbl_light_val, COL_TEXT_LIGHT, 0);
-    lv_obj_set_style_text_font(lbl_light_val, &lv_font_montserrat_14, 0);
-    lv_obj_center(lbl_light_val);
+    // Centered ppm readout label
+    lbl_co2_val = lv_label_create(arc_co2);
+    lv_label_set_text(lbl_co2_val, "--\nppm");
+    lv_obj_set_style_text_align(lbl_co2_val, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_color(lbl_co2_val, COL_TEXT_LIGHT, 0);
+    lv_obj_set_style_text_font(lbl_co2_val, &lv_font_montserrat_12, 0);
+    lv_obj_center(lbl_co2_val);
 
     // Sub-title
     lv_obj_t *lbl_sub = lv_label_create(card);
-    lv_label_set_text(lbl_sub, "Intensity");
+    lv_label_set_text(lbl_sub, "ES-CO2-01");
     lv_obj_set_style_text_color(lbl_sub, COL_TEXT_MUTED, 0);
     lv_obj_set_style_text_font(lbl_sub, &lv_font_montserrat_12, 0);
 }
@@ -196,7 +195,6 @@ static void build_light_card(lv_obj_t *parent)
 // -- Build Alert Log Box (Lower Half - Full Width) ---------------------
 static void build_alert_card(lv_obj_t *parent)
 {
-    // Width ~472px, Height ~154px
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, 472, 154);
     lv_obj_add_style(card, &style_card, 0);
@@ -205,7 +203,7 @@ static void build_alert_card(lv_obj_t *parent)
     lv_obj_set_style_pad_row(card, 4, 0);
     lv_obj_set_scrollable(card, false);
 
-    // Header: Title Left + Channel/Status Right
+    // Header: Title Left + MQTT Status Right
     lv_obj_t *header = lv_obj_create(card);
     lv_obj_set_size(header, 456, 22);
     lv_obj_set_style_bg_opa(header, LV_OPA_TRANSP, 0);
@@ -216,12 +214,12 @@ static void build_alert_card(lv_obj_t *parent)
     lv_obj_set_scrollable(header, false);
 
     lv_obj_t *lbl_title = lv_label_create(header);
-    lv_label_set_text(lbl_title, LV_SYMBOL_WARNING " NHAT KY CANH BAO TU NODE (5 GAN NHAT)");
+    lv_label_set_text(lbl_title, LV_SYMBOL_WARNING " SYSTEM ALERT LOG (RECENT 5)");
     lv_obj_set_style_text_color(lbl_title, COL_CYAN, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
     lbl_conn_status = lv_label_create(header);
-    lv_label_set_text(lbl_conn_status, LV_SYMBOL_WIFI " CH: 1 (Waiting)");
+    lv_label_set_text(lbl_conn_status, LV_SYMBOL_WIFI " MQTT: Connecting...");
     lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
     lv_obj_set_style_text_font(lbl_conn_status, &lv_font_montserrat_12, 0);
 
@@ -251,7 +249,7 @@ static void build_alert_card(lv_obj_t *parent)
         lv_obj_set_width(lbl_alert_rows[i], 456);
 
         if (i == 0) {
-            lv_label_set_text(lbl_alert_rows[0], LV_SYMBOL_OK "  He thong on dinh - Khong co canh bao");
+            lv_label_set_text(lbl_alert_rows[0], LV_SYMBOL_OK "  System Nominal - No Active Alerts");
             lv_obj_set_style_text_color(lbl_alert_rows[0], COL_AQUAMARINE, 0);
         } else {
             lv_label_set_text(lbl_alert_rows[i], "");
@@ -263,7 +261,7 @@ static void build_alert_card(lv_obj_t *parent)
 static void refresh_alert_rows(uint32_t now_ms)
 {
     if (s_alert_count == 0) {
-        lv_label_set_text(lbl_alert_rows[0], LV_SYMBOL_OK "  He thong on dinh - Khong co canh bao");
+        lv_label_set_text(lbl_alert_rows[0], LV_SYMBOL_OK "  System Nominal - No Active Alerts");
         lv_obj_set_style_text_color(lbl_alert_rows[0], COL_AQUAMARINE, 0);
         for (int i = 1; i < MAX_RECENT_ALERTS; i++) {
             lv_label_set_text(lbl_alert_rows[i], "");
@@ -277,15 +275,15 @@ static void refresh_alert_rows(uint32_t now_ms)
                                  ((now_ms - s_recent_alerts[i].received_at_ms) / 1000) : 0;
             char time_buf[16];
             if (elapsed_s < 5) {
-                snprintf(time_buf, sizeof(time_buf), "Vua xong");
+                snprintf(time_buf, sizeof(time_buf), "Just now");
             } else if (elapsed_s < 60) {
-                snprintf(time_buf, sizeof(time_buf), "%lus truoc", (unsigned long)elapsed_s);
+                snprintf(time_buf, sizeof(time_buf), "%lus ago", (unsigned long)elapsed_s);
             } else {
-                snprintf(time_buf, sizeof(time_buf), "%lum truoc", (unsigned long)(elapsed_s / 60));
+                snprintf(time_buf, sizeof(time_buf), "%lum ago", (unsigned long)(elapsed_s / 60));
             }
 
             char buf[96];
-            snprintf(buf, sizeof(buf), "• [Node %d] %s (%s)",
+            snprintf(buf, sizeof(buf), "• [%s] %s (%s)",
                      s_recent_alerts[i].node_id,
                      s_recent_alerts[i].msg,
                      time_buf);
@@ -320,18 +318,34 @@ void ui_tick_1hz(void)
 
     // 2. Update connection status label
     if (lbl_conn_status) {
-        if (s_has_received_packet) {
-            uint32_t since_last_pkt_s = (now_ms - s_last_packet_millis) / 1000;
-            char conn_buf[32];
-            if (since_last_pkt_s < 10) {
-                snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " CH: 1 (Online)");
-                lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
+        CommConnectionState state = mqtt_receiver_get_connection_state();
+        char conn_buf[48];
+
+        if (state == CONN_STATE_MQTT_CONNECTED) {
+            if (s_has_received_packet) {
+                uint32_t since_last_pkt_s = (now_ms - s_last_packet_millis) / 1000;
+                if (since_last_pkt_s < 10) {
+                    snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Online");
+                    lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
+                } else {
+                    snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: %lus ago", (unsigned long)since_last_pkt_s);
+                    lv_obj_set_style_text_color(lbl_conn_status, COL_ALERT_WARN, 0);
+                }
             } else {
-                snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " CH: 1 (%lus ago)", (unsigned long)since_last_pkt_s);
-                lv_obj_set_style_text_color(lbl_conn_status, COL_ALERT_WARN, 0);
+                snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Online (Wait)");
+                lv_obj_set_style_text_color(lbl_conn_status, COL_AQUAMARINE, 0);
             }
-            lv_label_set_text(lbl_conn_status, conn_buf);
+        } else if (state == CONN_STATE_WIFI_CONNECTED || state == CONN_STATE_MQTT_CONNECTING) {
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " MQTT: Connecting...");
+            lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
+        } else if (state == CONN_STATE_WIFI_CONNECTING) {
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WIFI " WiFi: Connecting...");
+            lv_obj_set_style_text_color(lbl_conn_status, COL_SKY_MUTED, 0);
+        } else {
+            snprintf(conn_buf, sizeof(conn_buf), LV_SYMBOL_WARNING " Disconnected");
+            lv_obj_set_style_text_color(lbl_conn_status, COL_ALERT_WARN, 0);
         }
+        lv_label_set_text(lbl_conn_status, conn_buf);
     }
 
     // 3. Refresh elapsed time on alert log rows
@@ -362,10 +376,10 @@ void ui_init(void)
     lv_obj_set_flex_align(top_row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scrollable(top_row, false);
 
-    // 3 Upper Widgets: 3/5, 1/5, 1/5
+    // 3 Upper Widgets: 3/5 (Temp), 1/5 (Humidity), 1/5 (CO2)
     build_temp_card(top_row);
     build_humidity_card(top_row);
-    build_light_card(top_row);
+    build_co2_card(top_row);
 
     // Bottom Widget (1/2 Height: 154px, Full Width: 472px)
     build_alert_card(scr);
@@ -374,7 +388,7 @@ void ui_init(void)
     lv_timer_create(ui_periodic_timer_cb, 1000, NULL);
 }
 
-void ui_add_alert(uint8_t node_id, uint8_t alert_code, const char *msg)
+void ui_add_alert(const char *node_id, uint8_t alert_code, const char *msg)
 {
     if (msg == NULL || msg[0] == '\0') {
         return;
@@ -386,7 +400,12 @@ void ui_add_alert(uint8_t node_id, uint8_t alert_code, const char *msg)
     }
 
     // Insert new alert at index 0 (newest on top)
-    s_recent_alerts[0].node_id = node_id;
+    if (node_id) {
+        strncpy(s_recent_alerts[0].node_id, node_id, MAX_NODE_ID_LEN - 1);
+        s_recent_alerts[0].node_id[MAX_NODE_ID_LEN - 1] = '\0';
+    } else {
+        strncpy(s_recent_alerts[0].node_id, "unknown", MAX_NODE_ID_LEN - 1);
+    }
     s_recent_alerts[0].alert_code = alert_code;
     strncpy(s_recent_alerts[0].msg, msg, MAX_ALERT_MSG_LEN - 1);
     s_recent_alerts[0].msg[MAX_ALERT_MSG_LEN - 1] = '\0';
@@ -410,7 +429,7 @@ void ui_update_telemetry(const SmartGardenPacket *pkt)
     s_last_packet_millis = lv_tick_get();
     s_latest_temp = pkt->temperature;
     s_latest_hum = pkt->humidity;
-    s_latest_light = pkt->light_lux;
+    s_latest_co2 = pkt->co2_ppm;
 
     // Update Temperature Label
     if (lbl_temp_val) {
@@ -429,18 +448,20 @@ void ui_update_telemetry(const SmartGardenPacket *pkt)
         char buf[16];
         snprintf(buf, sizeof(buf), "%d%%", hum_val);
         lv_label_set_text(lbl_hum_val, buf);
+        lv_obj_center(lbl_hum_val);
     }
 
-    // Update Light Arc & Label
-    if (arc_light && lbl_light_val) {
-        int light_val = (int)(pkt->light_lux + 0.5f);
-        if (light_val < 0) light_val = 0;
-        if (light_val > 100) light_val = 100;
-        lv_arc_set_value(arc_light, light_val);
+    // Update CO2 Arc & Label (Unit: ppm)
+    if (arc_co2 && lbl_co2_val) {
+        int co2_gauge_val = (int)pkt->co2_ppm;
+        if (co2_gauge_val < CO2_MIN_PPM) co2_gauge_val = CO2_MIN_PPM;
+        if (co2_gauge_val > CO2_MAX_PPM) co2_gauge_val = CO2_MAX_PPM;
+        lv_arc_set_value(arc_co2, co2_gauge_val);
 
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%d%%", light_val);
-        lv_label_set_text(lbl_light_val, buf);
+        char buf[20];
+        snprintf(buf, sizeof(buf), "%u\nppm", pkt->co2_ppm);
+        lv_label_set_text(lbl_co2_val, buf);
+        lv_obj_center(lbl_co2_val);
     }
 
     // Push new alert if alert_code indicates an alert condition

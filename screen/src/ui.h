@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file ui.h
- * @brief UI Controller header for Smart Garden ESP32-3248S035 Display.
+ * @brief UI Controller header for Smart Garden ESP32-3248S035 Display (LVGL 9).
  */
 
 #ifndef UI_H
@@ -22,7 +22,7 @@ void ui_init(void);
 /**
  * @brief Updates telemetry readouts, gauges, and pushes new alerts if present.
  *
- * @param pkt Newly received packet from ESP-NOW.
+ * @param pkt Newly received packet from MQTT subscriber.
  */
 void ui_update_telemetry(const SmartGardenPacket *pkt);
 
@@ -34,7 +34,7 @@ void ui_tick_1hz(void);
 /**
  * @brief Adds an alert to the circular 5-alert display buffer.
  */
-void ui_add_alert(uint8_t node_id, uint8_t alert_code, const char *msg);
+void ui_add_alert(const char *node_id, uint8_t alert_code, const char *msg);
 
 #ifdef __cplusplus
 }
