@@ -56,7 +56,7 @@ flowchart LR
     BUS <==>|"Yellow (A+), Blue (B-)"| TH
 
     BTN["BOOT Button (GPIO0, Active Low)"] --> ESP_IO["ESP32 Control I/O"]
-    LED["Status LED (GPIO2 Onboard)"] <-- ESP_IO
+    ESP_IO --> LED["Status LED (GPIO2 Onboard)"]
 ```
 
 ---
