@@ -123,7 +123,7 @@ Do tín hiệu RS485 là đường truyền vi sai hai dây ($A+$ và $B-$) vớ
     \vspace{-10pt}
 \end{itemize}
 
-\subsection{Thiết kế Trạm hiển thị trung tâm}
+\subsection{Thiết kế màn hình hiển thị}
 Trạm hiển thị trung tâm được thiết kế dựa trên kit phát triển tích hợp ESP32-3248S035R (màn hình màu TFT LCD 3.5 inch, độ phân giải $480 \times 320$ pixels):
 \begin{itemize}[label=-]
     \item \textbf{IC điều khiển hiển thị ST7796S}: Kết nối với ESP32 qua giao diện ngoại vi nối tiếp SPI phần cứng tốc độ cao (Hardware SPI), hoạt động ở tần số xung nhịp lên tới \SI{40}{\mega\hertz}.
@@ -172,14 +172,23 @@ Phân hệ Cloud Server đóng vai trò trái tim kết nối của toàn bộ g
     \item \textbf{Cơ chế Webserver nhúng cấu hình tại chỗ}: Trên Node cảm biến ESP32-S3, một Webserver bất đồng bộ (AsyncWebServer) được kích hoạt song song ở chế độ AP+STA. Kỹ thuật viên có thể sử dụng nút bấm BOOT (GPIO 0) kích hoạt mạng Wi-Fi cấu hình \texttt{miotGarden-<mac4>} với địa chỉ IP \texttt{192.168.4.1} để hiệu chỉnh nhanh ngưỡng cảnh báo, địa chỉ MQTT Broker và cấu hình chân RS485 mà không cần nạp lại firmware.
 \end{itemize}
 
-\subsection{Thiết kế hệ thống nguồn cấp và mạch bảo vệ}
-Hệ thống cảm biến nhà kính hoạt động liên tục \SI{24}{\hour}/\SI{7}{\day} đòi hỏi nguồn cấp ổn định và cơ chế chống sụt áp tin cậy:
-\begin{itemize}[label=-]
-    \item \textbf{Nguồn sơ cấp}: Bộ nguồn chuyển mạch xoay chiều AC-DC Adapter \SI{220}{\volt} AC sang \SI{12}{\volt} DC với dòng định mức \SI{1}{\ampere}, cung cấp nguồn nuôi trực tiếp cho các cảm biến công nghiệp ES-CO2-01 (\SI{10}{\volt} - \SI{30}{\volt}) và RT-WS-N01-PE (\SI{5}{\volt} - \SI{30}{\volt}) qua dây cáp nguồn riêng.
-    \vspace{-10pt}
-    \item \textbf{Mạch hạ áp xung DC-DC MP2307DN Mini 360}: Module giảm áp đồng bộ tần số cao chuyển đổi từ nguồn \SI{12}{\volt} DC xuống mức điện áp chuẩn \SI{5.00}{\volt} ($\pm \SI{0.05}{\volt}$) với hiệu suất chuyển đổi vượt trội trên \SI{90}{\percent}. Nguồn \SI{5}{\volt} này được cấp vào chân \texttt{VIN} của bo mạch ESP32-S3 và mạch hiển thị CYD.
-    \vspace{-10pt}
-    \item \textbf{Tầng ổn áp thứ cấp LDO \SI{3.3}{\volt}}: IC ổn áp tuyến tính nội bộ AMS1117-3.3V tạo ra điện áp logic \SI{3.3}{\volt} cực kỳ sạch cho nhân vi xử lý, bộ nhớ Flash và chân VCC của module chuyển đổi RS485-TTL.
-    \vspace{-10pt}
-    \item \textbf{Hệ thống lọc nguồn và tiếp địa chung (Common Ground)}: Để loại trừ hiện tượng trôi mức điện áp đất giữa các thiết bị đo công nghiệp và vi điều khiển, đường cực âm GND của nguồn 12V, module Buck Mini 360, hai cảm biến RS485 và ESP32 được kết nối chung vào một thanh bus GND duy nhất. Mạch trang bị thêm các tụ lọc hóa \SI{470}{\micro\farad} / \SI{25}{\volt} và tụ gốm \SI{100}{\nano\farad} chống nhiễu cao tần trên đường nguồn.
-\end{itemize}
+% \subsection{Thiết kế hệ thống nguồn cấp và mạch bảo vệ}
+% Sơ đồ nguyên lý mạch nguồn cấp và bảo vệ của hệ thống được mô tả như trong Hình~\ref{fig:power_supply_schematic}.
+
+% \begin{figure}[htbp]
+% \centering
+% \includegraphics[width=0.8\textwidth]{picture/power_supply_schematic.png}
+% \caption{Sơ đồ nguyên lý mạch nguồn cấp và bảo vệ sử dụng module DC-DC XL6009}
+% \label{fig:power_supply_schematic}
+% \end{figure}
+
+% Các khối chức năng chính của mạch nguồn bao gồm:
+% \begin{itemize}[label=-]
+%     \item \textbf{Bảo vệ đầu vào}: Nguồn vào $P_1$ (\SI{21.5}{\volt} DC) qua cầu chì $F_1$ (\SI{1}{\ampere}) chống ngắn mạch, diode Schottky $D_1$ (1N5819, \SI{1}{\ampere}) chống phân cực ngược và công tắc bập bênh $SW_1$ (KCD1-201) để đóng/ngắt toàn bộ hệ thống.
+%     \vspace{-10pt}
+%     \item \textbf{Đường nguồn \SI{+21.5}{\volt}}: Được lọc qua tụ hóa $C_1$ (\SI{100}{\micro\farad}/\SI{35}{\volt}) và tụ gốm $C_2$ (\SI{100}{\nano\farad}/\SI{50}{\volt}), cung cấp nguồn nuôi trực tiếp cho các cảm biến công nghiệp RS485 (ES-CO2-01 và SHT40).
+%     \vspace{-10pt}
+%     \item \textbf{Khối biến đổi DC-DC XL6009}: Module nguồn xung $U_1$ hạ áp từ \SI{+21.5}{\volt} xuống mức ổn định \SI{+5}{\volt} với hiệu suất chuyển đổi cao trên \SI{90}{\percent}.
+%     \vspace{-10pt}
+%     \item \textbf{Đường nguồn \SI{+5}{\volt} và tiếp địa chung}: Tụ hóa $C_3$ (\SI{470}{\micro\farad}/\SI{16}{\volt}) bù dòng đỉnh khi phát Wi-Fi và tụ gốm $C_4$ (\SI{100}{\nano\farad}/\SI{50}{\volt}) khử nhiễu switching, cấp nguồn cho ESP32-S3 và màn hình hiển thị; toàn bộ hệ thống nối chung một đường GND.
+% \end{itemize}
