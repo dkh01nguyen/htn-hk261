@@ -46,7 +46,7 @@ static void styles_init(void)
     lv_style_set_border_width(&style_card, 1);
     lv_style_set_radius(&style_card, WIDGET_RADIUS);
     lv_style_set_pad_all(&style_card, 8);
-    lv_style_set_clip_corner(&style_card, true);
+    // clip_corner removed: in LVGL 9 it allocates ARGB8888 sub-layer which drops top 20px on ESP32
 
     lv_style_init(&style_chart_bg);
     lv_style_set_bg_color(&style_chart_bg, COL_SCREEN_BG);
@@ -84,7 +84,7 @@ static void build_temp_card(lv_obj_t *parent)
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_12, 0);
 
     lbl_temp_val = lv_label_create(header);
-    lv_label_set_text(lbl_temp_val, "--.- °C");
+    lv_label_set_text(lbl_temp_val, "--.- Â°C");
     lv_obj_set_style_text_color(lbl_temp_val, COL_TEXT_LIGHT, 0);
     lv_obj_set_style_text_font(lbl_temp_val, &lv_font_montserrat_16, 0);
 
@@ -95,7 +95,7 @@ static void build_temp_card(lv_obj_t *parent)
     lv_chart_set_type(chart_temp, LV_CHART_TYPE_LINE);
     lv_chart_set_update_mode(chart_temp, LV_CHART_UPDATE_MODE_SHIFT);
     lv_chart_set_point_count(chart_temp, CHART_HISTORY_SECS);
-    lv_chart_set_axis_range(chart_temp, LV_CHART_AXIS_PRIMARY_Y, 15, 45); // 15°C to 45°C
+    lv_chart_set_axis_range(chart_temp, LV_CHART_AXIS_PRIMARY_Y, 15, 45); // 15Â°C to 45Â°C
     lv_chart_set_div_line_count(chart_temp, 3, 5);
     lv_obj_set_style_size(chart_temp, 0, 0, LV_PART_INDICATOR); // Hide circular points on line
 
@@ -202,6 +202,7 @@ static void build_alert_card(lv_obj_t *parent)
     lv_obj_add_style(card, &style_card, 0);
     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_row(card, 4, 0);
     lv_obj_set_scrollable(card, false);
 
     // Header: Title Left + Channel/Status Right
@@ -234,7 +235,7 @@ static void build_alert_card(lv_obj_t *parent)
 
     // 5 Log Rows
     lv_obj_t *list_cont = lv_obj_create(card);
-    lv_obj_set_size(list_cont, 456, 108);
+    lv_obj_set_size(list_cont, 456, 104);
     lv_obj_set_style_bg_opa(list_cont, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(list_cont, 0, 0);
     lv_obj_set_style_pad_all(list_cont, 0, 0);
@@ -284,7 +285,7 @@ static void refresh_alert_rows(uint32_t now_ms)
             }
 
             char buf[96];
-            snprintf(buf, sizeof(buf), "• [Node %d] %s (%s)",
+            snprintf(buf, sizeof(buf), "â€¢ [Node %d] %s (%s)",
                      s_recent_alerts[i].node_id,
                      s_recent_alerts[i].msg,
                      time_buf);
@@ -414,7 +415,7 @@ void ui_update_telemetry(const SmartGardenPacket *pkt)
     // Update Temperature Label
     if (lbl_temp_val) {
         char buf[24];
-        snprintf(buf, sizeof(buf), "%.1f °C", pkt->temperature);
+        snprintf(buf, sizeof(buf), "%.1f Â°C", pkt->temperature);
         lv_label_set_text(lbl_temp_val, buf);
     }
 
