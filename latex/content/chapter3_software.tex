@@ -40,7 +40,7 @@ Khác với giao thức kết nối điểm-điểm cục bộ, hệ thống áp
     \vspace{-10pt}
     \item \textbf{Bảo mật và truyền dẫn đa chế độ}: Hỗ trợ linh hoạt kết nối mã hóa WebSocket bảo mật (WSS) qua cổng 443 với gói chứng thực số \code{esp\_crt\_bundle\_attach}, hoặc giao thức MQTT chuẩn qua cổng 1883.
     \vspace{-10pt}
-    \item \textbf{Cơ chế giám sát trạng thái kết nối sống còn (LWT)}: Thiết lập thông điệp chúc thư (Last Will and Testament - LWT) trên topic trạng thái. Khi Node cảm biến bị mất nguồn hoặc ngắt Wi-Fi đột ngột, Broker sẽ tự động phát thông báo offline tới trạm giám sát trong vòng \SI{60}{\second}.
+    \item \textbf{Cơ chế giám sát trạng thái Alive Connection (LWT)}: Thiết lập thông điệp last will (Last Will and Testament - LWT) trên topic trạng thái. Khi Node cảm biến bị mất nguồn hoặc ngắt Wi-Fi đột ngột, Broker sẽ tự động phát thông báo offline tới trạm giám sát trong vòng \SI{60}{\second}.
 \end{itemize}
 
 \subsubsection{Cấu trúc phân tầng chủ đề (Topic Schema) và gói tin Telemetry}
