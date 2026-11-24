@@ -1,8 +1,9 @@
 \section{Thiết kế phần mềm, giao thức MQTT, TinyML và giao diện LVGL 9}
 \label{sec:chapter3_software}
 
-\subsection{Kiến trúc phần mềm tổng thể và phân chia tác vụ FreeRTOS}
-Hệ thống firmware được xây dựng trên nền tảng hệ điều hành thời gian thực FreeRTOS, tận dụng tối đa cấu trúc vi xử lý đa nhân (Dual-Core) của ESP32-S3 (tại Node cảm biến) và ESP32 (tại Trạm hiển thị CYD). Việc phân tách độc lập các tác vụ theo mức độ ưu tiên (Priority) và gán cứng trên từng nhân xử lý (Core Affinity) giúp triệt tiêu hiện tượng nghẽn luồng và đảm bảo tính đáp ứng thời gian thực cho cả quá trình thu thập tín hiệu công nghiệp, suy luận mô hình học máy nhúng và render đồ họa.
+\subsection{Kiến trúc phần mềm tổng thể}
+Hệ thống firmware được xây dựng trên nền tảng hệ điều hành thời gian thực FreeRTOS,
+sử dụng cấu trúc vi xử lý đa nhân của node cảm biến và màn hình hiển thị. Việc phân tách độc lập các tác vụ theo mức độ ưu tiên (Priority) và gán cứng trên từng nhân xử lý (Core Affinity) giúp triệt tiêu hiện tượng nghẽn luồng và đảm bảo tính đáp ứng thời gian thực cho cả quá trình thu thập tín hiệu công nghiệp, suy luận mô hình học máy nhúng và render đồ họa.
 
 Bảng~\ref{tab:freertos_tasks} tổng hợp thiết kế các tác vụ FreeRTOS chạy song song trên hệ thống.
 
@@ -48,11 +49,11 @@ Tất cả các chủ đề MQTT của hệ thống đều tuân thủ cấu tr�
 \begin{itemize}[label=-]
     \item \textbf{Chủ đề telemetry} (\code{miotGarden/<node\_id>/telemetry}): Hướng truyền từ Sensor Node lên Master/CYD với mức QoS 0. Dữ liệu định kỳ được đóng gói dạng JSON gọn nhẹ chứa các thông số đo đạc thực tế và trạng thái hợp lệ của từng cảm biến.
     \vspace{-10pt}
-    \item \textbf{Chủ đề status} (\texttt{miotGarden/\allowbreak<node\_id>/\allowbreak status}): Mức QoS 1 với cờ \texttt{retain = true}. Cung cấp trạng thái trực tuyến (\texttt{"online": true/false}), địa chỉ IP nội bộ và phiên bản firmware khi khởi động.
+    \item \textbf{Chủ đề status} (\code{miotGarden/<node\_id>/status}): Mức QoS 1 với cờ \code{retain = true}. Cung cấp trạng thái trực tuyến (\texttt{"online": true/false}), địa chỉ IP nội bộ và phiên bản firmware khi khởi động.
     \vspace{-10pt}
     \item \textbf{Chủ đề alerts} (\code{miotGarden/<node\_id>/alerts}): Mức QoS 1 gửi ngay lập tức khi phát hiện tình trạng vi khí hậu vượt ngưỡng nguy hiểm hoặc mô hình TinyML phát hiện sự cố bất thường.
     \vspace{-10pt}
-    \item \textbf{Chủ đề lệnh điều khiển} (\code{miotGarden/<node\_id>/cmd} và \code{ack}): Cho phép người quản trị truyền lệnh điều khiển từ xa như thay đổi chu kỳ lấy mẫu (\texttt{set\_\allowbreak interval}), lấy mẫu tức thời (\texttt{poll\_now}), mở mạng cấu hình (\texttt{open\_ap}) hoặc khởi động lại (\texttt{reboot}).
+    \item \textbf{Chủ đề lệnh điều khiển} (\code{miotGarden/<node\_id>/cmd} và \code{ack}): Cho phép người quản trị truyền lệnh điều khiển từ xa như thay đổi chu kỳ lấy mẫu (\texttt{set\_interval}), lấy mẫu tức thời (\texttt{poll\_now}), mở mạng cấu hình (\texttt{open\_ap}) hoặc khởi động lại (\texttt{reboot}).
 \end{itemize}
 
 Đoạn mã Listing~\ref{lst:mqtt_payload} mô tả cấu trúc JSON của gói tin telemetry định kỳ được phát từ Node cảm biến.
@@ -117,52 +118,29 @@ Mô hình được xây dựng trên nền tảng TensorFlow/Keras với cấu t
     \item \textbf{Cấp phát bộ nhớ Tensor Arena}: Vùng nhớ làm việc phục vụ tính toán các lớp nơ-ron được cấp phát tĩnh trong Internal SRAM với dung lượng chỉ $\approx \SI{18}{\kilo\byte}$, triệt tiêu hoàn toàn nguy cơ phân mảnh bộ nhớ heap trong quá trình chạy lâu dài.
 \end{itemize}
 
-\subsection{Thiết kế giao diện Dashboard trên thư viện đồ họa LVGL 9}
+\subsection{Thiết kế giao diện Dashboard sử dụng LVGL}
 
-\subsubsection{Hệ thống màu sắc và phong cách thiết kế UI Tokens}
-Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R tuân thủ nghiêm ngặt bảng 5 tông màu chủ đạo hiện đại:
+\subsubsection{Hệ thống màu sắc và phong cách thiết kế UI}
+Giao diện người dùng trên màn hình hiển thị trung tâm ESP32-3248S035R sử dụng bảng 5 màu sắc được định trước.
+Tất cả các thẻ chứa dữ liệu đều được bo tròn góc với bán kính 20~px (sử dụng hàm \code{lv\_style\_set\_radius})
+
+\subsubsection{Bố cục phân chia không gian màn hình}
 \begin{itemize}[label=-]
-    \item \textbf{Màu Cyan (\texttt{\#47F7FF})}: Sử dụng cho đường đồ thị nhiệt độ vi khí hậu và trạng thái kết nối MQTT.
+    \item \textbf{Nửa trên màn hình}:
     \vspace{-10pt}
-    \item \textbf{Màu Mint / Emerald (\texttt{\#47FFC9})}: Biểu diễn đồng hồ đo độ ẩm không khí lý tưởng.
-    \vspace{-10pt}
-    \item \textbf{Màu Sky Blue (\texttt{\#47BDFF})}: Biểu diễn đồng hồ nồng độ $CO_2$ ở mức bình thường và đường viền phân tách.
-    \vspace{-10pt}
-    \item \textbf{Màu Deep Blue (\texttt{\#0053FF})}: Màu nền cho các thẻ chứa widget (Card Containers) và các khối thông tin trạng thái.
-    \vspace{-10pt}
-    \item \textbf{Màu Coral Red (\texttt{\#FF4757})}: Sử dụng nổi bật cho các thông báo cảnh báo nguy hiểm khẩn cấp và nồng độ $CO_2$ vượt ngưỡng báo động.
-\end{itemize}
-
-Tất cả các thẻ chứa dữ liệu đều được bo tròn góc với bán kính 20~px (sử dụng hàm \code{lv\_style\_set\_radius}), tích hợp viền mảnh 1~px mang phong cách phẳng hiện đại.
-
-\subsubsection{Bố cục hình học phân chia không gian màn hình ($480 \times 320$ px)}
-Không gian hiển thị $480 \times 320$ pixels được tối ưu hóa theo tỉ lệ công thái học để hiển thị đầy đủ các thông tin trọng yếu:
-\begin{itemize}[label=-]
-    \item \textbf{Nửa trên màn hình ($480 \times 160$ px) - Giám sát thời gian thực}:
-    \begin{itemize}[label=-]
-        \item \textbf{Widget đồ thị nhiệt độ 90 giây}: Chiếm $3/5$ tổng chiều dài màn hình ($480 \times \frac{3}{5} = 288\text{ px}$) và chiều cao 160~px. Sử dụng widget \texttt{lv\_chart} với kiểu đường cong mượt, hiển thị liên tục 45 điểm dữ liệu tương ứng chu kỳ lấy mẫu \SI{2}{\second} trong 90 giây gần nhất.
+    \begin{itemize}
+        \item \textbf{Widget đồ thị nhiệt độ 90 giây:} Chiếm $3/5$ tổng chiều dài và $1/2$ chiều rộng màn hình.
+            Sử dụng widget \texttt{lv\_chart} với kiểu đường cong, hiển thị liên tục các điểm dữ liệu tương ứng 
+            chu kỳ lấy mẫu trong 90 giây gần nhất.
         \vspace{-10pt}
-        \item \textbf{Widget đo độ ẩm không khí}: Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget đồng hồ đo hình cung \texttt{lv\_arc} kèm nhãn số phần trăm (\%) trực quan.
+        \item \textbf{Widget đo độ ẩm không khí:} Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget đồng hồ đo hình cung \texttt{lv\_arc} kèm nhãn số phần trăm (\%).
         \vspace{-10pt}
-        \item \textbf{Widget đo nồng độ $CO_2$}: Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget \texttt{lv\_arc} biểu diễn giá trị ppm với dải màu linh hoạt: tự động chuyển từ màu xanh lá ($< 800\text{ ppm}$) sang vàng ($800 - 1200\text{ ppm}$) và đỏ rực khi vượt ngưỡng nguy hiểm ($> 1500\text{ ppm}$).
+        \item \textbf{Widget đo nồng độ $CO_2$:} Chiếm $1/5$ tổng chiều dài màn hình ($96\text{ px}$). Sử dụng widget \texttt{lv\_arc} biểu diễn giá trị ppm với dải màu linh hoạt: tự động chuyển từ màu xanh lá ($< 800\text{ ppm}$) sang vàng ($800 - 1200\text{ ppm}$) và đỏ rực khi vượt ngưỡng nguy hiểm ($> 1500\text{ ppm}$).
     \end{itemize}
     \vspace{-10pt}
-    \item \textbf{Nửa dưới màn hình ($480 \times 160$ px) - Nhật ký cảnh báo thông minh}:
+    \item \textbf{Nửa dưới màn hình}:
+    \vspace{-10pt}
     \begin{itemize}[label=-]
-        \item \textbf{Khung nhật ký cảnh báo (Alert Log Container)}: Phủ toàn bộ diện tích nửa dưới màn hình ($480 \times 160\text{ px}$). Widget quản lý một bộ nhớ đệm tròn (Circular Buffer) lưu trữ và hiển thị chính xác 5 sự kiện cảnh báo hệ thống mới nhất (bao gồm nhãn thời gian, mã cảnh báo từ TinyML và nội dung chi tiết sự cố).
+        \item \textbf{Khung nhật ký cảnh báo:}: Phủ toàn bộ diện tích nửa dưới màn hình ($480 \times 160\text{ px}$). Widget quản lý một bộ nhớ đệm tròn (Circular Buffer) lưu trữ và hiển thị chính xác 5 sự kiện cảnh báo hệ thống mới nhất (bao gồm nhãn thời gian, mã cảnh báo từ TinyML và nội dung chi tiết sự cố).
     \end{itemize}
-\end{itemize}
-
-\subsubsection{Kỹ thuật tối ưu hóa kết xuất đồ họa (Partial Double Buffering)}
-Để màn hình màu ST7796S đạt tốc độ khung hình mượt mà từ \SI{36}{FPS} đến \SI{41}{FPS} mà không gây giật lag hay quá tải bộ nhớ RAM:
-\begin{itemize}[label=-]
-    \item Khởi tạo hai vùng đệm đồ họa cục bộ trong bộ nhớ trong nhanh (Internal SRAM):
-    \begin{equation}
-        Size_{buf} = 480 \times 25 \times 2\text{ bytes (RGB565)} = \SI{24}{\kilo\byte}
-        \label{eq:draw_buffer}
-    \end{equation}
-    \vspace{-10pt}
-    \item Trong khi bộ điều khiển DMA SPI đang đẩy dữ liệu từ \texttt{draw\_buf\_1} sang màn hình LCD ở xung nhịp \SI{40}{\mega\hertz}, CPU của ESP32 đồng thời kết xuất khung hình tiếp theo vào \texttt{draw\_buf\_2}, triệt tiêu thời gian nhàn rỗi.
-    \vspace{-10pt}
-    \item \textbf{Delta Dirty Checking}: Hệ thống kiểm tra chênh lệch dữ liệu trước khi vẽ lại. Nếu giá trị nhiệt độ, độ ẩm hoặc $CO_2$ mới không biến thiên vượt ngưỡng phân giải ($\Delta T < \SI{0.2}{\degreeCelsius}$, $\Delta H < 1\%$, $\Delta CO_2 < \SI{10}{ppm}$), widget sẽ bỏ qua bước vẽ lại, giúp giảm tải CPU xuống dưới \SI{25}{\percent}.
 \end{itemize}
