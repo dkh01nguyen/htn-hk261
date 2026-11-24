@@ -7,6 +7,7 @@
 # LaTeX files
 !*.tex
 !*.pdf
+!latex/picture/**
 
 # Allow screen project
 !screen/**

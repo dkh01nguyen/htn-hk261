@@ -1,11 +1,9 @@
-\documentclass[13pt, a4paper]{article}
+\documentclass[12pt, a4paper]{article}
 \usepackage[utf8]{vietnam}
 \usepackage{amssymb,gensymb,textcomp} 
 \usepackage{array,multicol,multirow,siunitx,tabularx}
 \usepackage{graphicx} 
 \usepackage{float}
-\usepackage{multicol}
-\usepackage{multirow}
 \usepackage{adjustbox}
 \usepackage{lipsum}
 \usepackage{enumerate}
@@ -41,18 +39,16 @@
 \usepackage{algorithm2e}
 \usepackage{etoolbox}
 \usepackage{ragged2e}
-\usepackage{minted}
 \usepackage{lastpage}
 \changefontsizes[23pt]{13pt}
 \usepackage{fancyhdr}
-\usepackage{tikz,tkz-tab}
+\usepackage{tkz-tab}
 \usetikzlibrary{shapes.geometric, arrows, positioning}
 \usepackage[framemethod=TikZ]{mdframed}
 \usepackage{amsthm}
 \usepackage{xurl}
 \usepackage{commath}
 \usepackage{framed}
-\usepackage{enumitem}
 \usepackage{booktabs}
 \setlist[enumerate]{leftmargin=*, itemsep=0.5cm}
 % Cấu hình cho listings
@@ -70,16 +66,13 @@
     captionpos=b
 }
 \renewcommand{\lstlistingname}{}
-\usepackage{listings}
 \DeclareCaptionFormat{listing}{\centering\normalsize#3}
-\usepackage{titlesec}
 \usepackage{url}
 \usepackage{anyfontsize}
 \setlength{\headheight}{38.2pt}
 \setlength{\headsep}{20pt}
 \setlength{\footskip}{30pt}
 \renewcommand{\footrulewidth}{0.4pt} 
-\usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{} % clear all header fields
 \fancyhead[L]{
@@ -88,8 +81,8 @@
     \put(0,-8){\includegraphics[width=8.7mm, height=8.7mm]{picture/logobk.png}}
    \end{picture}&
 	\begin{tabular}{l}
-		\textbf{\bf \ttfamily TRƯỜNG ĐẠI HỌC BÁCH KHOA - ĐHQG HCM}
-             \\[-1.4ex] \textbf{\bf \ttfamily KHOA KHOA HỌC \& KỸ THUẬT MÁY TÍNH}
+		{\ttfamily TRƯỜNG ĐẠI HỌC BÁCH KHOA - ĐHQG HCM}
+             \\[-1.4ex] {\ttfamily KHOA KHOA HỌC \& KỸ THUẬT MÁY TÍNH}
 	\end{tabular} 
  \end{tabular}
 }
