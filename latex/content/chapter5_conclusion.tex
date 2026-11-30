@@ -2,15 +2,26 @@
 \label{sec:chapter5_conclusion}
 
 \subsection{Đánh giá mức độ hoàn thành nhiệm vụ}
-Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình firmware và thực nghiệm hiện trường, nhóm nghiên cứu đã hoàn thành toàn diện và xuất sắc các mục tiêu đề ra cho đề tài \textbf{"Hệ thống giám sát và điều khiển vườn"}:
+Sau quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình firmware và thực nghiệm, 
+nhóm đã hoàn thành các mục tiêu đề ra cho đề tài \textbf{"Hệ thống giám sát vườn"}, cụ thể như sau:
 \begin{itemize}[label=-]
-    \item \textbf{Về mặt phần cứng và cảm biến}: Hiện thực thành công Node cảm biến phân tán trên nền vi điều khiển thế hệ mới ESP32-S3. Ghép nối chuẩn xác hai cảm biến công nghiệp độ chính xác cao gồm cảm biến nồng độ $CO_2$ quang học NDIR ES-CO2-01 và cảm biến nhiệt ẩm RT-WS-N01-PE (SHT40) qua bus vi sai RS485 Modbus RTU và module SP3485 chống nhiễu mạnh mẽ. Mạch nguồn chuyển mạch \SI{12}{\volt} kết hợp mạch hạ áp DC-DC MP2307DN Mini 360 bảo đảm an toàn điện áp và chống sụt dòng tuyệt đối.
+    \item \textbf{Về mặt phần cứng và cảm biến}: Hiện thực thành công Node cảm biến phân tán 
+        trên nền vi điều khiển ESP32. Ghép nối hai cảm biến công nghiệp gồm cảm biến nồng độ $CO_2$ 
+        quang học NDIR ES-CO2-01 và cảm biến nhiệt ẩm RT-WS-N01-PE (SHT40) qua bus vi sai RS485 Modbus RTU 
+        và module SP3485 chống. Mạch nguồn chuyển mạch \SI{12}{\volt} kết hợp mạch hạ áp DC-DC bảo đảm an toàn điện áp 
+        và chống sụt dòng.
     \vspace{-10pt}
-    \item \textbf{Về trí tuệ nhân tạo biên (TinyML)}: Triển khai thành công mô hình học máy nhúng (TensorFlow Lite for Microcontrollers) chạy suy luận trực tiếp trên vi điều khiển ESP32-S3 với kích thước sau lượng tử hóa INT8 chỉ \SI{28.4}{\kilo\byte} Flash và \SI{18.2}{\kilo\byte} SRAM. Tận dụng tập lệnh vector tăng tốc phần cứng ESP-NN đạt thời gian suy luận \SI{12.4}{\milli\second}, giúp nhận diện sớm và tự động phát cảnh báo khi các chỉ số môi trường vượt qua các ngưỡng nguy hiểm.
+    \item \textbf{Về trí tuệ nhân tạo tại biên (TinyML)}: Triển khai thành công mô hình học máy 
+    nhúng chạy suy luận trực tiếp trên vi điều khiển ESP32-S3 với kích thước nhỏ. Tận dụng tập lệnh 
+    vector tăng tốc phần cứng giúp nhận diện sớm và tự động phát cảnh báo khi các chỉ số môi trường 
+    vượt qua các ngưỡng nguy hiểm.
     \vspace{-10pt}
-    \item \textbf{Về truyền thông không dây và IoT}: Tích hợp giao thức tiêu chuẩn công nghiệp MQTT thông qua Cloud Server (MQTT Broker) với cấu trúc phân tầng chủ đề chuẩn mực (\texttt{telemetry}, \texttt{status}/LWT, \texttt{alerts}, \texttt{cmd}/\texttt{ack}). Thiết lập cơ chế Webserver nhúng (HTTP Port 80) cho phép kỹ thuật viên dễ dàng hiệu chỉnh ngưỡng cảnh báo và cấu hình tại hiện trường qua điện thoại thông minh.
+    \item \textbf{Về truyền thông không dây và IoT}: Tích hợp giao thức tiêu chuẩn công nghiệp MQTT 
+        thông qua Cloud Server (MQTT Broker) với cấu trúc phân tầng chủ đề (\texttt{telemetry}, \texttt{status}/LWT, \texttt{alerts}, \texttt{cmd}/\texttt{ack}). 
+        Thiết lập cơ chế Webserver cho phép kỹ thuật viên dễ dàng hiệu chỉnh ngưỡng cảnh báo và cấu hình tại hiện trường qua điện thoại thông minh.
     \vspace{-10pt}
-    \item \textbf{Về giao diện người dùng (HMI)}: Xây dựng bảng điều khiển trực quan chuyên nghiệp trên nền tảng thư viện đồ họa LVGL 9 và màn hình màu TFT LCD 3.5 inch ST7796 bo mạch CYD. Bố cục không gian hình học chuẩn xác với đồ thị đường nhiệt độ 90 giây liên tục, đồng hồ đo gauge độ ẩm và nồng độ $CO_2$, cùng bảng 5 sự kiện cảnh báo nguy hiểm mới nhất; đồng thời cung cấp màn hình Cloud Web Dashboard theo dõi từ xa qua Internet.
+    \item \textbf{Về giao diện người dùng (HMI)}: Xây dựng màn hình quan sát trực quan trên nền tảng thư viện đồ họa 
+        LVGL 9 trên bo mạch ESP32-CYD gồm: đồ thị đường nhiệt độ 90 giây gần nhất, đồng hồ đo gauge độ ẩm và nồng độ $CO_2$, cùng bảng 5 sự kiện cảnh báo nguy hiểm gần đây; đồng thời cung cấp màn hình Cloud Web Dashboard theo dõi từ xa qua Internet.
 \end{itemize}
 
 \subsection{Ưu điểm nổi bật và mặt hạn chế}

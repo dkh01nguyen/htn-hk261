@@ -1,9 +1,11 @@
-\section{Thiết kế phần mềm, giao thức MQTT, TinyML và giao diện LVGL 9}
+\section{Thiết kế phần mềm}
 \label{sec:chapter3_software}
 
 \subsection{Kiến trúc phần mềm tổng thể}
 Hệ thống firmware được xây dựng trên nền tảng hệ điều hành thời gian thực FreeRTOS,
-sử dụng cấu trúc vi xử lý đa nhân của node cảm biến và màn hình hiển thị. Việc phân tách độc lập các tác vụ theo mức độ ưu tiên (Priority) và gán cứng trên từng nhân xử lý (Core Affinity) giúp triệt tiêu hiện tượng nghẽn luồng và đảm bảo tính đáp ứng thời gian thực cho cả quá trình thu thập tín hiệu công nghiệp, suy luận mô hình học máy nhúng và render đồ họa.
+sử dụng cấu trúc vi xử lý đa nhân của node cảm biến và màn hình hiển thị. Việc phân tách
+các tác vụ theo mức độ ưu tiên và gán cứng trên từng nhân xử lý giúp triệt tiêu hiện tượng nghẽn luồng và 
+đảm bảo tính đáp ứng thời gian thực cho cả quá trình thu thập tín hiệu, suy luận mô hình học máy nhúng và xử lý đồ họa.
 
 Bảng~\ref{tab:freertos_tasks} tổng hợp thiết kế các tác vụ FreeRTOS chạy song song trên hệ thống.
 
