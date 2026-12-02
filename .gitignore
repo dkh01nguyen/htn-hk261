@@ -61,3 +61,8 @@ presentation/~*.pdf
 
 # Keep .gitignore itself tracked
 !.gitignore
+
+# Allow telemetry collector
+!collector/**
+collector/data/**
+collector/**/__pycache__/**
