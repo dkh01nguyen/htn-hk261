@@ -1,0 +1,524 @@
+{
+  "en": {
+    "app": {
+      "name": "miotGarden",
+      "tagline": "Smart Greenhouse Environmental Telemetry",
+      "skipToContent": "Skip to main content",
+      "loading": "Loading...",
+      "noData": "No data available",
+      "errorTitle": "Unable to load data",
+      "retry": "Retry"
+    },
+    "nav": {
+      "menu": "Menu",
+      "title": "Navigation",
+      "close": "Close",
+      "landing": "Overview",
+      "home": "Dashboard",
+      "stations": "Stations",
+      "settings": "Settings",
+      "about": "About",
+      "help": "Help"
+    },
+    "header": {
+      "themeToggle": "Switch color theme",
+      "themeDark": "Dark theme",
+      "themeLight": "Light theme",
+      "themeAuto": "Auto theme",
+      "languageToggle": "Switch language to Vietnamese",
+      "notifications": "Notifications",
+      "openMenu": "Open navigation menu",
+      "unreadAlerts": "{{count}} active alerts"
+    },
+    "footer": {
+      "copyright": "2026 (c) HCMUT-CO3053-261-18",
+      "license": "MIT License",
+      "github": "GitHub",
+      "about": "About",
+      "help": "Help",
+      "hcmutLabel": "Ho Chi Minh City University of Technology (HCMUT)"
+    },
+    "notifications": {
+      "title": "Alerts & Thresholds",
+      "subtitle": "Live sensor anomalies, offline nodes, and local threshold breaches",
+      "empty": "All stations are operating within healthy thresholds.",
+      "viewStation": "Inspect station",
+      "count": "{{count}} alerts",
+      "silentNotice": "Alert banners are muted in Preferences",
+      "severity": {
+        "critical": "Critical",
+        "warning": "Warning",
+        "info": "Info"
+      },
+      "codes": {
+        "ANOMALY_ACTIVE": "Active sensor anomaly",
+        "ANOMALY_EVENT": "Anomaly event triggered",
+        "INVALID_CO2": "Invalid CO2 reading",
+        "INVALID_TH": "Invalid Temp/RH reading",
+        "NODE_OFFLINE": "Station offline",
+        "THRESHOLD_CO2_CRIT": "CO2 exceeds critical threshold",
+        "THRESHOLD_CO2_WARN": "CO2 exceeds warning threshold",
+        "THRESHOLD_TEMP_LOW": "Temperature below minimum threshold",
+        "THRESHOLD_TEMP_HIGH": "Temperature above maximum threshold",
+        "THRESHOLD_RH_LOW": "Humidity below minimum threshold",
+        "THRESHOLD_RH_HIGH": "Humidity above maximum threshold"
+      }
+    },
+    "landing": {
+      "badge": "HCMUT · CO3053 · Read-Only Telemetry",
+      "title": "Quiet precision for living spaces.",
+      "subtitle": "Real-time CO2, temperature, humidity, and node health monitoring across ESP32-S3 greenhouse stations over MQTT and SQLite WAL.",
+      "ctaPrimary": "Open Dashboard",
+      "ctaSecondary": "Browse Stations",
+      "stats": {
+        "stationsOnline": "Stations Online",
+        "totalRecords": "Telemetry Samples",
+        "activeAnomalies": "Active Anomalies",
+        "lastUpdate": "Latest Sample"
+      },
+      "features": {
+        "telemetryTitle": "Continuous Telemetry",
+        "telemetryDesc": "ES-CO2-01 & RT-WS-N01-PE (SHT40) environmental sensing via RS485 Modbus with live anomaly flags and RSSI link tracking.",
+        "analyticsTitle": "Interactive History",
+        "analyticsDesc": "Multi-range time-series charts, 24-hour aggregations, and instant CSV/JSON export.",
+        "zenTitle": "Local-First Control",
+        "zenDesc": "Zero-auth public read-only view with client-side theme, layout, and threshold preferences."
+      }
+    },
+    "home": {
+      "title": "Greenhouse Dashboard",
+      "subtitle": "Live environmental overview and customizable telemetry widgets",
+      "editLayout": "Customize Layout",
+      "doneLayout": "Lock Layout",
+      "resetLayout": "Reset Layout",
+      "refreshNow": "Refresh",
+      "widgets": {
+        "summary": "Network Summary",
+        "co2Trend": "CO2 Concentration Trend",
+        "climateTrend": "Temperature & Humidity",
+        "stationTable": "Station Health",
+        "recentAlerts": "Recent Alerts",
+        "anomalyDistribution": "Sensor Health & Anomalies"
+      },
+      "kpi": {
+        "totalStations": "Total Stations",
+        "online": "Online",
+        "offline": "Offline",
+        "totalRecords": "Total Records",
+        "anomalies": "Active Anomalies",
+        "avgCo2": "Avg CO2",
+        "avgTemp": "Avg Temp",
+        "avgRh": "Avg Humidity"
+      }
+    },
+    "stations": {
+      "title": "Stations",
+      "subtitle": "Read-only fleet directory, live sensor readings, and data export",
+      "searchPlaceholder": "Filter by node ID, IP, or firmware...",
+      "searchLabel": "Search stations",
+      "filterAll": "All",
+      "filterOnline": "Online",
+      "filterOffline": "Offline",
+      "filterAlert": "Alerts",
+      "totalCount": "{{count}} stations",
+      "columns": {
+        "nodeId": "Node ID",
+        "status": "Status",
+        "co2": "CO2",
+        "temperature": "Temp",
+        "humidity": "Humidity",
+        "rssi": "RSSI",
+        "records": "Records",
+        "lastSeen": "Last Seen",
+        "actions": "Actions"
+      },
+      "actions": {
+        "view": "View",
+        "exportCsv": "CSV",
+        "exportJson": "JSON",
+        "export": "Export"
+      }
+    },
+    "stationDetail": {
+      "backToList": "All Stations",
+      "title": "Station {{id}}",
+      "firmware": "Firmware",
+      "ipAddress": "IP Address",
+      "uptime": "Uptime",
+      "seq": "Sequence",
+      "records24h": "24h Samples",
+      "range": "Time Range",
+      "ranges": {
+        "1h": "1h",
+        "6h": "6h",
+        "24h": "24h",
+        "7d": "7d",
+        "30d": "30d",
+        "all": "All"
+      },
+      "stats24h": "24-Hour Statistics",
+      "minAvgMax": "Min / Avg / Max",
+      "telemetryCharts": "Telemetry History",
+      "statusHistory": "Connectivity & Status History",
+      "exportData": "Export Station Data",
+      "includeStatus": "Include status events",
+      "timezone": "Timezone",
+      "notFound": "Station not found"
+    },
+    "settings": {
+      "title": "Preferences",
+      "subtitle": "Stored locally in your browser. Changes apply immediately.",
+      "appearance": "Appearance & Language",
+      "themeLabel": "Color Theme",
+      "themes": {
+        "dark": "Dark",
+        "light": "Light",
+        "auto": "Auto (System)"
+      },
+      "languageLabel": "Interface Language",
+      "languages": {
+        "en": "English",
+        "vi": "Tiếng Việt"
+      },
+      "telemetrySection": "Polling & Charts",
+      "refreshLabel": "Auto-refresh interval",
+      "refreshOff": "Manual only",
+      "refreshSeconds": "Every {{seconds}}s",
+      "chartSmooth": "Smooth chart curves",
+      "chartAnimate": "Animate chart transitions",
+      "notifSilent": "Mute alert banners",
+      "thresholdsSection": "Local Alert Thresholds",
+      "co2Warn": "CO2 Warning (ppm)",
+      "co2Crit": "CO2 Critical (ppm)",
+      "tempMin": "Min Temperature (°C)",
+      "tempMax": "Max Temperature (°C)",
+      "rhMin": "Min Humidity (%)",
+      "rhMax": "Max Humidity (%)",
+      "resetButton": "Reset to Defaults",
+      "savedToast": "Preferences saved locally",
+      "resetToast": "Preferences restored to defaults"
+    },
+    "about": {
+      "title": "About miotGarden",
+      "subtitle": "Academic IoT Environmental Monitoring System",
+      "course": "Course",
+      "courseValue": "CO3053 — Semester 261",
+      "institution": "Institution",
+      "institutionValue": "Ho Chi Minh City University of Technology (VNU-HCM)",
+      "copyright": "Copyright",
+      "license": "License",
+      "architectureTitle": "System Architecture",
+      "architectureDesc": "ESP32-S3 sensor nodes publish CO2, temperature, humidity, and anomaly telemetry over MQTT to a Python collector writing SQLite WAL, served via a read-only FastAPI + React dashboard."
+    },
+    "help": {
+      "title": "Help & Documentation",
+      "subtitle": "Quick reference for telemetry metrics, alerts, and exports",
+      "faqTitle": "Frequently Asked Questions",
+      "readOnlyQ": "Why are there no edit or delete buttons?",
+      "readOnlyA": "miotGarden operates as a public read-only telemetry portal. Station records remain immutable in SQLite WAL, while your visual layout and alert thresholds stay private in browser storage.",
+      "exportQ": "How do CSV and JSON exports work?",
+      "exportA": "Choose a time range on any station page and export either CSV or JSON with optional status events and timezone offset formatting.",
+      "thresholdQ": "How are local threshold alerts evaluated?",
+      "thresholdA": "Client-side thresholds configured in Settings are compared against each station's latest readings and merged into the Notifications panel alongside hardware anomalies."
+    },
+    "errors": {
+      "notFoundCode": "404",
+      "notFoundTitle": "Page not found",
+      "notFoundDesc": "The requested route does not exist or the station could not be located.",
+      "backHome": "Return to Dashboard",
+      "backLanding": "Go to Overview"
+    },
+    "table": {
+      "sortable": "Sortable",
+      "sortedStatus": "Sorted by {{column}}, {{direction}}, {{count}} rows",
+      "ascending": "ascending",
+      "descending": "descending",
+      "pageOf": "Page {{page}} of {{total}}",
+      "prev": "Previous",
+      "next": "Next",
+      "rowsCount": "{{count}} rows",
+      "empty": "No matching records"
+    },
+    "common": {
+      "online": "Online",
+      "offline": "Offline",
+      "alert": "Alert",
+      "healthy": "Healthy",
+      "anomaly": "Anomaly",
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "retained": "Retained",
+      "live": "Live",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "ppm": "ppm",
+      "celsius": "°C",
+      "percent": "%",
+      "dbm": "dBm",
+      "seconds": "s",
+      "unknown": "—"
+    }
+  },
+  "vi": {
+    "app": {
+      "name": "miotGarden",
+      "tagline": "Giám Sát Môi Trường Nhà Kính Thông Minh",
+      "skipToContent": "Chuyển tới nội dung chính",
+      "loading": "Đang tải...",
+      "noData": "Không có dữ liệu",
+      "errorTitle": "Không thể tải dữ liệu",
+      "retry": "Thử lại"
+    },
+    "nav": {
+      "menu": "Trình đơn",
+      "title": "Điều hướng",
+      "close": "Đóng",
+      "landing": "Tổng quan",
+      "home": "Bảng điều khiển",
+      "stations": "Danh sách trạm",
+      "settings": "Cài đặt",
+      "about": "Giới thiệu",
+      "help": "Trợ giúp"
+    },
+    "header": {
+      "themeToggle": "Chuyển đổi giao diện sáng/tối",
+      "themeDark": "Giao diện tối",
+      "themeLight": "Giao diện sáng",
+      "themeAuto": "Tự động theo hệ thống",
+      "languageToggle": "Chuyển ngôn ngữ sang tiếng Anh",
+      "notifications": "Thông báo",
+      "openMenu": "Mở trình đơn điều hướng",
+      "unreadAlerts": "{{count}} cảnh báo đang hoạt động"
+    },
+    "footer": {
+      "copyright": "2026 (c) HCMUT-CO3053-261-18",
+      "license": "Giấy phép MIT",
+      "github": "GitHub",
+      "about": "Giới thiệu",
+      "help": "Trợ giúp",
+      "hcmutLabel": "Trường Đại học Bách khoa - ĐHQG TP.HCM (HCMUT)"
+    },
+    "notifications": {
+      "title": "Cảnh báo & Ngưỡng đo",
+      "subtitle": "Bất thường cảm biến trực tiếp, trạm mất kết nối và vượt ngưỡng cục bộ",
+      "empty": "Tất cả các trạm đều đang hoạt động trong ngưỡng an toàn.",
+      "viewStation": "Xem chi tiết trạm",
+      "count": "{{count}} cảnh báo",
+      "silentNotice": "Biểu ngữ cảnh báo đang được tắt trong Cài đặt",
+      "severity": {
+        "critical": "Nghiêm trọng",
+        "warning": "Cảnh báo",
+        "info": "Thông tin"
+      },
+      "codes": {
+        "ANOMALY_ACTIVE": "Đang phát hiện bất thường cảm biến",
+        "ANOMALY_EVENT": "Sự kiện bất thường mới kích hoạt",
+        "INVALID_CO2": "Giá trị CO2 không hợp lệ",
+        "INVALID_TH": "Giá trị Nhiệt độ/Độ ẩm không hợp lệ",
+        "NODE_OFFLINE": "Trạm mất kết nối",
+        "THRESHOLD_CO2_CRIT": "CO2 vượt ngưỡng nghiêm trọng",
+        "THRESHOLD_CO2_WARN": "CO2 vượt ngưỡng cảnh báo",
+        "THRESHOLD_TEMP_LOW": "Nhiệt độ thấp hơn ngưỡng tối thiểu",
+        "THRESHOLD_TEMP_HIGH": "Nhiệt độ cao hơn ngưỡng tối đa",
+        "THRESHOLD_RH_LOW": "Độ ẩm thấp hơn ngưỡng tối thiểu",
+        "THRESHOLD_RH_HIGH": "Độ ẩm cao hơn ngưỡng tối đa"
+      }
+    },
+    "landing": {
+      "badge": "HCMUT · CO3053 · Hệ Thống Chỉ Đọc",
+      "title": "Sự chính xác tĩnh lặng cho không gian xanh.",
+      "subtitle": "Theo dõi CO2, nhiệt độ, độ ẩm và trạng thái các trạm ESP32-S3 theo thời gian thực qua MQTT và SQLite WAL.",
+      "ctaPrimary": "Mở Bảng Điều Khiển",
+      "ctaSecondary": "Xem Các Trạm",
+      "stats": {
+        "stationsOnline": "Trạm Trực Tuyến",
+        "totalRecords": "Mẫu Dữ Liệu",
+        "activeAnomalies": "Bất Thường Hiện Tại",
+        "lastUpdate": "Mẫu Mới Nhất"
+      },
+      "features": {
+        "telemetryTitle": "Dữ Liệu Liên Tục",
+        "telemetryDesc": "Cảm biến môi trường ES-CO2-01 & RT-WS-N01-PE (SHT40) qua RS485 Modbus kèm cờ bất thường và cường độ tín hiệu RSSI.",
+        "analyticsTitle": "Lịch Sử Trực Quan",
+        "analyticsDesc": "Biểu đồ đa khung thời gian, thống kê 24 giờ và xuất tệp CSV/JSON tức thì.",
+        "zenTitle": "Tùy Biến Cục Bộ",
+        "zenDesc": "Truy cập công khai chỉ đọc, lưu giao diện, bố cục và ngưỡng cảnh báo ngay trên trình duyệt."
+      }
+    },
+    "home": {
+      "title": "Bảng Điều Khiển Nhà Kính",
+      "subtitle": "Tổng quan môi trường trực tiếp và các tiện ích tùy chỉnh",
+      "editLayout": "Tùy chỉnh bố cục",
+      "doneLayout": "Khóa bố cục",
+      "resetLayout": "Đặt lại bố cục",
+      "refreshNow": "Làm mới",
+      "widgets": {
+        "summary": "Tổng quan mạng lưới",
+        "co2Trend": "Biểu đồ nồng độ CO2",
+        "climateTrend": "Nhiệt độ & Độ ẩm",
+        "stationTable": "Trạng thái các trạm",
+        "recentAlerts": "Cảnh báo gần đây",
+        "anomalyDistribution": "Tình trạng cảm biến & Bất thường"
+      },
+      "kpi": {
+        "totalStations": "Tổng số trạm",
+        "online": "Trực tuyến",
+        "offline": "Ngoại tuyến",
+        "totalRecords": "Tổng bản ghi",
+        "anomalies": "Bất thường",
+        "avgCo2": "CO2 TB",
+        "avgTemp": "Nhiệt độ TB",
+        "avgRh": "Độ ẩm TB"
+      }
+    },
+    "stations": {
+      "title": "Danh sách trạm",
+      "subtitle": "Danh mục trạm chỉ đọc, thông số mới nhất và xuất dữ liệu",
+      "searchPlaceholder": "Tìm theo mã trạm, IP hoặc firmware...",
+      "searchLabel": "Tìm kiếm trạm",
+      "filterAll": "Tất cả",
+      "filterOnline": "Trực tuyến",
+      "filterOffline": "Ngoại tuyến",
+      "filterAlert": "Có cảnh báo",
+      "totalCount": "{{count}} trạm",
+      "columns": {
+        "nodeId": "Mã trạm",
+        "status": "Trạng thái",
+        "co2": "CO2",
+        "temperature": "Nhiệt độ",
+        "humidity": "Độ ẩm",
+        "rssi": "RSSI",
+        "records": "Bản ghi",
+        "lastSeen": "Lần cuối",
+        "actions": "Thao tác"
+      },
+      "actions": {
+        "view": "Xem",
+        "exportCsv": "CSV",
+        "exportJson": "JSON",
+        "export": "Xuất"
+      }
+    },
+    "stationDetail": {
+      "backToList": "Tất cả trạm",
+      "title": "Trạm {{id}}",
+      "firmware": "Firmware",
+      "ipAddress": "Địa chỉ IP",
+      "uptime": "Thời gian chạy",
+      "seq": "Số thứ tự",
+      "records24h": "Mẫu 24 giờ",
+      "range": "Khung thời gian",
+      "ranges": {
+        "1h": "1 giờ",
+        "6h": "6 giờ",
+        "24h": "24 giờ",
+        "7d": "7 ngày",
+        "30d": "30 ngày",
+        "all": "Tất cả"
+      },
+      "stats24h": "Thống kê 24 giờ",
+      "minAvgMax": "Thấp / TB / Cao",
+      "telemetryCharts": "Lịch sử cảm biến",
+      "statusHistory": "Lịch sử kết nối & Trạng thái",
+      "exportData": "Xuất dữ liệu trạm",
+      "includeStatus": "Bao gồm sự kiện trạng thái",
+      "timezone": "Múi giờ",
+      "notFound": "Không tìm thấy trạm"
+    },
+    "settings": {
+      "title": "Cài đặt",
+      "subtitle": "Lưu cục bộ trên trình duyệt của bạn. Thay đổi được áp dụng ngay.",
+      "appearance": "Giao diện & Ngôn ngữ",
+      "themeLabel": "Chủ đề màu sắc",
+      "themes": {
+        "dark": "Tối",
+        "light": "Sáng",
+        "auto": "Tự động (Hệ thống)"
+      },
+      "languageLabel": "Ngôn ngữ hiển thị",
+      "languages": {
+        "en": "English",
+        "vi": "Tiếng Việt"
+      },
+      "telemetrySection": "Làm mới & Biểu đồ",
+      "refreshLabel": "Chu kỳ tự động làm mới",
+      "refreshOff": "Chỉ thủ công",
+      "refreshSeconds": "Mỗi {{seconds}} giây",
+      "chartSmooth": "Làm mượt đường biểu đồ",
+      "chartAnimate": "Hiệu ứng chuyển động biểu đồ",
+      "notifSilent": "Tắt biểu ngữ cảnh báo",
+      "thresholdsSection": "Ngưỡng cảnh báo cục bộ",
+      "co2Warn": "Cảnh báo CO2 (ppm)",
+      "co2Crit": "Nguy hiểm CO2 (ppm)",
+      "tempMin": "Nhiệt độ tối thiểu (°C)",
+      "tempMax": "Nhiệt độ tối đa (°C)",
+      "rhMin": "Độ ẩm tối thiểu (%)",
+      "rhMax": "Độ ẩm tối đa (%)",
+      "resetButton": "Khôi phục mặc định",
+      "savedToast": "Đã lưu cài đặt cục bộ",
+      "resetToast": "Đã khôi phục cài đặt mặc định"
+    },
+    "about": {
+      "title": "Về miotGarden",
+      "subtitle": "Hệ Thống Giám Sát Môi Trường IoT Học Thuật",
+      "course": "Môn học",
+      "courseValue": "CO3053 — Học kỳ 261",
+      "institution": "Đơn vị",
+      "institutionValue": "Trường Đại học Bách khoa (ĐHQG-HCM)",
+      "copyright": "Bản quyền",
+      "license": "Giấy phép",
+      "architectureTitle": "Kiến trúc hệ thống",
+      "architectureDesc": "Các nút cảm biến ESP32-S3 gửi dữ liệu CO2, nhiệt độ, độ ẩm và cờ bất thường qua MQTT đến bộ thu Python ghi vào SQLite WAL, hiển thị qua FastAPI và giao diện React chỉ đọc."
+    },
+    "help": {
+      "title": "Trợ giúp & Tài liệu",
+      "subtitle": "Hướng dẫn nhanh về thông số cảm biến, cảnh báo và xuất dữ liệu",
+      "faqTitle": "Câu hỏi thường gặp",
+      "readOnlyQ": "Vì sao không có nút chỉnh sửa hay xóa trạm?",
+      "readOnlyA": "miotGarden hoạt động như cổng thông tin chỉ đọc công khai. Dữ liệu trạm trong SQLite WAL được bảo toàn nguyên vẹn, còn bố cục và ngưỡng cảnh báo chỉ lưu riêng trên trình duyệt.",
+      "exportQ": "Cách xuất dữ liệu CSV và JSON?",
+      "exportA": "Chọn khung thời gian trên trang trạm và tải xuống định dạng CSV hoặc JSON kèm tùy chọn sự kiện trạng thái và múi giờ.",
+      "thresholdQ": "Ngưỡng cảnh báo cục bộ hoạt động thế nào?",
+      "thresholdA": "Ngưỡng do bạn cấu hình trong Cài đặt được đối chiếu trực tiếp với giá trị mới nhất của từng trạm và hiển thị cùng cảnh báo phần cứng."
+    },
+    "errors": {
+      "notFoundCode": "404",
+      "notFoundTitle": "Không tìm thấy trang",
+      "notFoundDesc": "Đường dẫn yêu cầu không tồn tại hoặc không tìm thấy trạm tương ứng.",
+      "backHome": "Quay về Bảng điều khiển",
+      "backLanding": "Về Trang tổng quan"
+    },
+    "table": {
+      "sortable": "Có thể sắp xếp",
+      "sortedStatus": "Đã sắp xếp theo {{column}}, {{direction}}, {{count}} hàng",
+      "ascending": "tăng dần",
+      "descending": "giảm dần",
+      "pageOf": "Trang {{page}} / {{total}}",
+      "prev": "Trước",
+      "next": "Sau",
+      "rowsCount": "{{count}} hàng",
+      "empty": "Không có bản ghi phù hợp"
+    },
+    "common": {
+      "online": "Trực tuyến",
+      "offline": "Ngoại tuyến",
+      "alert": "Cảnh báo",
+      "healthy": "Ổn định",
+      "anomaly": "Bất thường",
+      "valid": "Hợp lệ",
+      "invalid": "Lỗi",
+      "retained": "Lưu giữ",
+      "live": "Trực tiếp",
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận",
+      "ppm": "ppm",
+      "celsius": "°C",
+      "percent": "%",
+      "dbm": "dBm",
+      "seconds": "giây",
+      "unknown": "—"
+    }
+  }
+}
