@@ -411,7 +411,7 @@ export function ChartTimeseriesWidget({ widget, stations }: TelemetryWidgetProps
     }
 
     return {
-      grid: { top: 36, right: sensor === "all" ? 48 : 20, bottom: 28, left: 48 },
+      grid: { top: 48, right: sensor === "all" ? 48 : 20, bottom: 28, left: 48 },
       tooltip: {
         trigger: "axis",
         backgroundColor: tokens.tooltipBg,
@@ -419,6 +419,7 @@ export function ChartTimeseriesWidget({ widget, stations }: TelemetryWidgetProps
         textStyle: { color: tokens.titleColor },
       },
       legend: {
+        type: "scroll",
         top: 0,
         textStyle: { color: tokens.textColor, fontSize: 11 },
       },
