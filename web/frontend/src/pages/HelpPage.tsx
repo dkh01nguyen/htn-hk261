@@ -111,8 +111,8 @@ export function HelpPage() {
           </h2>
           <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-secondary)" }}>
             {isVi
-              ? "Mỗi nút ESP32-C3 gửi dữ liệu từ cảm biến SCD41 (CO2) và SHT31 (Nhiệt độ/Độ ẩm) kèm cờ valid_co2, valid_th, anomaly, RSSI và thời gian hoạt động (uptime)."
-              : "Each ESP32-C3 node reports SCD41 (CO₂) and SHT31 (Temp/RH) readings alongside valid_co2, valid_th, anomaly flags, Wi-Fi RSSI (dBm), and uptime."}
+              ? "Mỗi nút ESP32-S3 gửi dữ liệu từ cảm biến ES-CO2-01 (CO2) và RT-WS-N01-PE (SHT40 Nhiệt độ/Độ ẩm) qua RS485 Modbus kèm cờ valid_co2, valid_th, anomaly, RSSI và thời gian hoạt động (uptime)."
+              : "Each ESP32-S3 node reports ES-CO2-01 (CO₂) and RT-WS-N01-PE (SHT40 Temp/RH) readings over RS485 Modbus alongside valid_co2, valid_th, anomaly flags, Wi-Fi RSSI (dBm), and uptime."}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
             <span className="badge badge--ok">{t("common.online")}</span>
@@ -242,8 +242,8 @@ export function HelpPage() {
             </div>
             <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-secondary)" }}>
               {isVi
-                ? "MQTT broker phát hành bản tin Last Will & Testament (retained) với online = false khi ESP32-C3 mất kết nối Wi-Fi hoặc nguồn. Kiểm tra nguồn cấp, cường độ RSSI lần cuối và nhật ký trạng thái trên trang chi tiết trạm."
-                : "The MQTT broker publishes a retained Last Will & Testament (LWT) status event with online = false when an ESP32-C3 loses Wi-Fi or power. Check node power, last RSSI reading, and the Connectivity & Status History table on the station detail page."}
+                ? "MQTT broker phát hành bản tin Last Will & Testament (retained) với online = false khi ESP32-S3 mất kết nối Wi-Fi hoặc nguồn. Kiểm tra nguồn cấp, cường độ RSSI lần cuối và nhật ký trạng thái trên trang chi tiết trạm."
+                : "The MQTT broker publishes a retained Last Will & Testament (LWT) status event with online = false when an ESP32-S3 loses Wi-Fi or power. Check node power, last RSSI reading, and the Connectivity & Status History table on the station detail page."}
             </p>
           </div>
 
@@ -262,8 +262,8 @@ export function HelpPage() {
             </div>
             <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-secondary)" }}>
               {isVi
-                ? "Khi SCD41 hoặc SHT31 chưa sẵn sàng khởi động hoặc lỗi kiểm tra CRC/I2C, firmware đặt valid_co2 = false hoặc valid_th = false và gửi giá trị null. Các mẫu không hợp lệ được lọc khỏi biểu đồ."
-                : "When the SCD41 or SHT31 sensor is warming up or encounters an I2C/CRC read error, firmware sets valid_co2 = false or valid_th = false with null values. Invalid points are omitted from trend charts."}
+                ? "Khi ES-CO2-01 hoặc RT-WS-N01-PE (SHT40) chưa sẵn sàng khởi động hoặc lỗi giao tiếp RS485/Modbus, firmware đặt valid_co2 = false hoặc valid_th = false và gửi giá trị null. Các mẫu không hợp lệ được lọc khỏi biểu đồ."
+                : "When ES-CO2-01 or RT-WS-N01-PE (SHT40) is warming up or encounters an RS485/Modbus read error, firmware sets valid_co2 = false or valid_th = false with null values. Invalid points are omitted from trend charts."}
             </p>
           </div>
 

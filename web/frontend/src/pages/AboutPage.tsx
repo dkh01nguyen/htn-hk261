@@ -259,9 +259,9 @@ export function AboutPage() {
             paddingTop: "0.25rem",
           }}
         >
-          <span className="badge badge--neutral">ESP32-C3</span>
-          <span className="badge badge--neutral">SCD41 CO₂</span>
-          <span className="badge badge--neutral">SHT31 Temp/RH</span>
+          <span className="badge badge--neutral">ESP32-S3</span>
+          <span className="badge badge--neutral">ES-CO2-01 CO₂</span>
+          <span className="badge badge--neutral">RT-WS-N01-PE (SHT40)</span>
           <span className="badge badge--neutral">MQTT + LWT</span>
           <span className="badge badge--neutral">Python Collector</span>
           <span className="badge badge--neutral">SQLite WAL</span>

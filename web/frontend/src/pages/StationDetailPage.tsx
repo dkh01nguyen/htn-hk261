@@ -116,7 +116,7 @@ export function StationDetailPage() {
 
     const tokens = getChartThemeTokens(resolvedTheme);
     return {
-      grid: { left: 52, right: 24, top: 32, bottom: 32 },
+      grid: { left: 56, right: 24, top: 32, bottom: 32 },
       tooltip: {
         trigger: "axis",
         backgroundColor: tokens.tooltipBg,
@@ -155,7 +155,7 @@ export function StationDetailPage() {
           markLine: {
             silent: true,
             symbol: "none",
-            label: { formatter: "{b}: {c}", color: tokens.textColor, fontSize: 11 },
+            label: { formatter: "{b}: {c}", position: "insideEndTop", color: tokens.textColor, fontSize: 11 },
             data: [
               {
                 name: t("notifications.severity.warning"),

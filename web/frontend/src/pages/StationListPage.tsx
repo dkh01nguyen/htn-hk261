@@ -154,7 +154,7 @@ export function StationListPage() {
                 gap: "0.35rem",
               }}
             >
-              <span>
+              <span style={{ whiteSpace: "nowrap" }}>
                 {Math.round(val)} {t("common.ppm")}
               </span>
               {valid === false ? (
@@ -245,7 +245,7 @@ export function StationListPage() {
             );
           }
           return (
-            <span className="tabular">
+            <span className="tabular" style={{ whiteSpace: "nowrap" }}>
               {val} {t("common.dbm")}
             </span>
           );
@@ -279,7 +279,7 @@ export function StationListPage() {
         header: t("stations.columns.actions"),
         sortable: false,
         render: (row) => (
-          <div style={{ display: "inline-flex", flexWrap: "wrap", gap: "0.35rem" }}>
+          <div style={{ display: "inline-flex", flexWrap: "nowrap", gap: "0.35rem" }}>
             <Link
               to={`/station/${encodeURIComponent(row.node_id)}`}
               className="btn btn--sm btn--primary"
