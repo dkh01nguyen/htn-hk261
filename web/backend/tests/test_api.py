@@ -495,3 +495,89 @@ def test_spa_serving_and_cors(
     cors_res = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
     assert cors_res.status_code == 200
     assert cors_res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_unix_epoch_timestamps_collector_schema(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Collector stores received_at as REAL unix epoch seconds; ensure sorting & range filters work."""
+    db_path = tmp_path / "collector.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute(
+        """
+        CREATE TABLE telemetry (
+            id INTEGER PRIMARY KEY,
+            received_at REAL NOT NULL,
+            node_id TEXT NOT NULL,
+            seq INTEGER, uptime_s REAL, rssi REAL, label REAL,
+            anomaly INTEGER, anomaly_event INTEGER,
+            co2_ppm REAL, temperature_c REAL, humidity_rh REAL,
+            valid_co2 INTEGER, valid_th INTEGER,
+            raw TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE status (
+            id INTEGER PRIMARY KEY,
+            received_at REAL NOT NULL,
+            node_id TEXT NOT NULL,
+            online INTEGER, ip TEXT, fw TEXT, retained INTEGER,
+            raw TEXT NOT NULL
+        )
+        """
+    )
+    now = datetime.now(timezone.utc)
+    t_old = (now - timedelta(days=3)).timestamp()
+    t_recent_1 = (now - timedelta(minutes=2)).timestamp()
+    t_recent_2 = (now - timedelta(seconds=30)).timestamp()
+    conn.execute(
+        "INSERT INTO status(received_at,node_id,online,ip,fw,retained,raw) VALUES(?,?,?,?,?,?,?)",
+        (t_recent_2, "slave-c99c", 1, "192.168.1.126", "0.1.0", 1, "{}"),
+    )
+    conn.execute(
+        """INSERT INTO telemetry(received_at,node_id,seq,uptime_s,rssi,label,anomaly,anomaly_event,
+           co2_ppm,temperature_c,humidity_rh,valid_co2,valid_th,raw)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (t_old, "slave-c99c", 0, 10.0, -50.0, 0.0, 0, 0, 999.0, 20.0, 50.0, 1, 1, "{}"),
+    )
+    conn.execute(
+        """INSERT INTO telemetry(received_at,node_id,seq,uptime_s,rssi,label,anomaly,anomaly_event,
+           co2_ppm,temperature_c,humidity_rh,valid_co2,valid_th,raw)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (t_recent_1, "slave-c99c", 1, 30.0, -35.0, 0.0, 0, 0, 1100.0, 24.0, 40.0, 1, 1, "{}"),
+    )
+    conn.execute(
+        """INSERT INTO telemetry(received_at,node_id,seq,uptime_s,rssi,label,anomaly,anomaly_event,
+           co2_ppm,temperature_c,humidity_rh,valid_co2,valid_th,raw)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (t_recent_2, "slave-c99c", 2, 60.0, -33.0, 0.0, 1, 1, 1200.0, 25.0, 42.0, 1, 1, "{}"),
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv("DB_PATH", str(db_path))
+    monkeypatch.setenv("FRONTEND_DIST", str(tmp_path / "no_dist"))
+    client = TestClient(create_app())
+
+    ov = client.get("/api/overview").json()
+    assert ov["summary"]["total_stations"] == 1
+    assert ov["summary"]["online_stations"] == 1
+    assert ov["stations"][0]["latest"]["seq"] == 2
+
+    detail = client.get("/api/stations/slave-c99c").json()
+    assert detail["stats_24h"]["record_count_24h"] == 2
+    assert detail["stats_24h"]["co2_avg"] == 1150.0
+
+    tel = client.get("/api/stations/slave-c99c/telemetry", params={"range": "24h"}).json()
+    assert tel["count"] == 2
+    assert [p["seq"] for p in tel["points"]] == [1, 2]
+
+    alerts = client.get("/api/alerts", params={"range": "24h"}).json()["items"]
+    assert any(a["code"] == "ANOMALY_ACTIVE" for a in alerts)
+
+    csv_res = client.get("/api/stations/slave-c99c/export", params={"format": "csv", "range": "24h"})
+    assert csv_res.status_code == 200
+    assert "slave-c99c" in csv_res.text

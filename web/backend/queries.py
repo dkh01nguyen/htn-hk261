@@ -192,6 +192,14 @@ def _resolve_time_bounds(
     return start_dt, end_dt
 
 
+def _sql_unix_ts(column: str) -> str:
+    """Convert numeric epoch or ISO-8601 text SQLite column to Unix epoch seconds."""
+    return (
+        f"CASE WHEN typeof({column}) IN ('integer', 'real') THEN CAST({column} AS REAL) "
+        f"ELSE (julianday({column}) - 2440587.5) * 86400.0 END"
+    )
+
+
 def _build_time_where(
     column: str,
     start_dt: datetime | None,
@@ -199,12 +207,13 @@ def _build_time_where(
 ) -> tuple[list[str], list[Any]]:
     clauses: list[str] = []
     params: list[Any] = []
+    ts_expr = _sql_unix_ts(column)
     if start_dt is not None:
-        clauses.append(f"julianday({column}) >= julianday(?)")
-        params.append(start_dt.isoformat())
+        clauses.append(f"{ts_expr} >= ?")
+        params.append(start_dt.timestamp())
     if end_dt is not None:
-        clauses.append(f"julianday({column}) <= julianday(?)")
-        params.append(end_dt.isoformat())
+        clauses.append(f"{ts_expr} <= ?")
+        params.append(end_dt.timestamp())
     return clauses, params
 
 
@@ -259,7 +268,7 @@ def _build_station_summaries(
                 SELECT *,
                        ROW_NUMBER() OVER (
                            PARTITION BY node_id
-                           ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+                           ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
                        ) AS rn
                 FROM telemetry
                 WHERE node_id IS NOT NULL AND node_id != ''
@@ -277,7 +286,7 @@ def _build_station_summaries(
                 SELECT *,
                        ROW_NUMBER() OVER (
                            PARTITION BY node_id
-                           ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+                           ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
                        ) AS rn
                 FROM status
                 WHERE node_id IS NOT NULL AND node_id != ''
@@ -294,7 +303,7 @@ def _build_station_summaries(
                 SELECT node_id, ip,
                        ROW_NUMBER() OVER (
                            PARTITION BY node_id
-                           ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+                           ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
                        ) AS rn
                 FROM status
                 WHERE node_id IS NOT NULL AND node_id != ''
@@ -312,7 +321,7 @@ def _build_station_summaries(
                 SELECT node_id, fw,
                        ROW_NUMBER() OVER (
                            PARTITION BY node_id
-                           ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+                           ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
                        ) AS rn
                 FROM status
                 WHERE node_id IS NOT NULL AND node_id != ''
@@ -450,7 +459,7 @@ def get_overview(
                    anomaly, anomaly_event, co2_ppm, temperature_c,
                    humidity_rh, valid_co2, valid_th
             FROM telemetry
-            ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
             LIMIT 50
             """
         ).fetchall()
@@ -552,9 +561,10 @@ def get_station_detail(
     }
 
     if conn is not None and "telemetry" in get_existing_tables(conn):
-        cutoff = (ref_now - timedelta(hours=24)).isoformat()
+        cutoff_ts = (ref_now - timedelta(hours=24)).timestamp()
+        ts_expr = _sql_unix_ts("received_at")
         row = conn.execute(
-            """
+            f"""
             SELECT
                 COUNT(*) AS record_count_24h,
                 MIN(CASE WHEN (valid_co2 = 1 OR valid_co2 IS NULL) THEN co2_ppm END) AS co2_min,
@@ -568,9 +578,9 @@ def get_station_detail(
                 AVG(CASE WHEN (valid_th = 1 OR valid_th IS NULL) THEN humidity_rh END) AS rh_avg
             FROM telemetry
             WHERE node_id = ?
-              AND julianday(received_at) >= julianday(?)
+              AND {ts_expr} >= ?
             """,
-            (node_id, cutoff),
+            (node_id, cutoff_ts),
         ).fetchone()
         if row is not None:
             stats_24h = {
@@ -634,7 +644,7 @@ def get_station_telemetry(
                    humidity_rh, valid_co2, valid_th
             FROM telemetry
             WHERE {where_sql}
-            ORDER BY COALESCE(julianday(received_at), 0) ASC, id ASC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) ASC, id ASC
             """,
             params,
         ).fetchall()
@@ -664,7 +674,7 @@ def get_station_status(
             SELECT id, received_at, node_id, online, ip, fw, retained
             FROM status
             WHERE node_id = ?
-            ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
             LIMIT ?
             """,
             (node_id, limit),
@@ -710,7 +720,7 @@ def export_station_data(
                    humidity_rh, valid_co2, valid_th
             FROM telemetry
             WHERE {' AND '.join(clauses)}
-            ORDER BY COALESCE(julianday(received_at), 0) ASC, id ASC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) ASC, id ASC
             """,
             params,
         ).fetchall()
@@ -749,7 +759,7 @@ def export_station_data(
             SELECT id, received_at, node_id, online, ip, fw
             FROM status
             WHERE {' AND '.join(clauses)}
-            ORDER BY COALESCE(julianday(received_at), 0) ASC, id ASC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) ASC, id ASC
             """,
             params,
         ).fetchall()
@@ -844,7 +854,7 @@ def get_alerts(
                    co2_ppm, temperature_c, humidity_rh, valid_co2, valid_th
             FROM telemetry
             WHERE {' AND '.join(clauses)}
-            ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
             LIMIT ?
             """,
             [*params, limit * 2],
@@ -942,7 +952,7 @@ def get_alerts(
             SELECT id, received_at, node_id, online, ip, fw, retained
             FROM status
             WHERE {' AND '.join(clauses)}
-            ORDER BY COALESCE(julianday(received_at), 0) DESC, id DESC
+            ORDER BY COALESCE(CASE WHEN typeof(received_at) IN ('integer', 'real') THEN CAST(received_at AS REAL) ELSE (julianday(received_at) - 2440587.5) * 86400.0 END, 0) DESC, id DESC
             LIMIT ?
             """,
             [*params, limit],
