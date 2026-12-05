@@ -10,6 +10,7 @@ Repository for the **Smart Garden / miotGarden** embedded-system project. It con
 | [`screen/`](screen/) | ESP32-3248S035R display node with LVGL 9 and TFT_eSPI. It receives telemetry over MQTT and renders charts, gauges, and alerts. |
 | [`leaf-esp32-s3/`](leaf-esp32-s3/) | ESP32-S3 sensor node using Arduino, FreeRTOS, Modbus RTU sensors, and MQTT telemetry. |
 | [`presentation/`](presentation/) | Project presentation slides. |
+| [`web/`](web/) | Public read-only web dashboard (`https://miotgarden.hungthinhcloud.freeddns.org`) built with FastAPI (read-only SQLite WAL) and React 18 + Vite + ECharts. |
 
 Useful subsystem documentation:
 
@@ -18,6 +19,8 @@ Useful subsystem documentation:
 - [`leaf-esp32-s3/readThisShit/SYSTEM.md`](leaf-esp32-s3/readThisShit/SYSTEM.md) — sensor-node behavior and API.
 - [`leaf-esp32-s3/readThisShit/HARDWARE.md`](leaf-esp32-s3/readThisShit/HARDWARE.md) — sensor hardware and wiring requirements.
 - [`leaf-esp32-s3/readThisShit/MQTT_API.md`](leaf-esp32-s3/readThisShit/MQTT_API.md) — MQTT topic and payload contract.
+- [`web/README.md`](web/README.md) — web dashboard routes, read-only SQLite WAL architecture, Docker setup, and test commands.
+- [`web/CHANGELOG.md`](web/CHANGELOG.md) — web dashboard release notes.
 
 ## Build and test
 
@@ -60,6 +63,23 @@ Pop-Location
 ```
 
 The display project currently targets the `esp32dev` PlatformIO environment and the ESP32-3248S035R ST7796 display.
+
+### Web Dashboard (`web/`)
+
+- **Live URL:** https://miotgarden.hungthinhcloud.freeddns.org
+- **Architecture:** Public, unauthenticated read-only portal. The FastAPI backend opens the collector's SQLite WAL database using `PRAGMA query_only = ON` and exposes `/api/*` endpoints alongside the built React + ECharts SPA. User preferences, themes (Dark/Light/Auto), EN/VI language choice, alert thresholds, and dashboard widget layouts are stored locally in browser `localStorage`.
+- **SPA Routes:** `/` (overview), `/home` (customizable widget dashboard), `/station` (station list with View and CSV/JSON export only), `/station/:id` (station telemetry charts, 24h stats, status history, export), `/settings`, `/errors`, `/about`, and `/help`.
+
+Run local checks and builds from the repository root:
+
+```powershell
+pytest web/backend/tests -v
+npm --prefix web/frontend run typecheck
+npm --prefix web/frontend test
+npm --prefix web/frontend run build
+```
+
+See [`web/README.md`](web/README.md) for local `uvicorn` + `vite` development and `web/Dockerfile` deployment instructions.
 
 ### LaTeX report
 
