@@ -59,5 +59,14 @@ presentation/~*.pdf
 # Allow ESP32-S3 project
 !leaf-esp32-s3/**
 
+# Allow web dashboard project
+!web/**
+web/frontend/node_modules/**
+web/frontend/dist/**
+web/**/__pycache__/**
+web/**/.pytest_cache/**
+web/**/.venv/**
+web/data/**
+
 # Keep .gitignore itself tracked
 !.gitignore
