@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Responsive, WidthProvider, type Layout, type Layouts } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -94,7 +94,9 @@ export function HomePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [configTargetId, setConfigTargetId] = useState<string | null>(null);
-  const [activeBreakpoint, setActiveBreakpoint] = useState<string>("lg");
+  const activeBreakpointRef = useRef<string>(
+    typeof window !== "undefined" && window.innerWidth < BREAKPOINTS.md ? "xxs" : "lg",
+  );
 
   const refetchMs = prefs.refreshMs > 0 ? prefs.refreshMs : false;
   const overviewQuery = useOverviewQuery(refetchMs);
@@ -126,7 +128,14 @@ export function HomePage() {
 
   const handleLayoutChange = useCallback(
     (currentLayout: Layout[]) => {
-      if (activeBreakpoint !== "lg" && activeBreakpoint !== "md") {
+      if (!isEditing) {
+        return;
+      }
+      const bp = activeBreakpointRef.current;
+      if (bp !== "lg" && bp !== "md") {
+        return;
+      }
+      if (typeof window !== "undefined" && window.innerWidth < BREAKPOINTS.md) {
         return;
       }
       const byId = new Map(currentLayout.map((item) => [item.i, item]));
@@ -146,7 +155,7 @@ export function HomePage() {
         return next;
       });
     },
-    [activeBreakpoint],
+    [isEditing],
   );
 
   const handleAddWidget = useCallback(
@@ -407,7 +416,9 @@ export function HomePage() {
           isDraggable={isEditing}
           isResizable={isEditing}
           draggableHandle=".widget-drag-handle"
-          onBreakpointChange={(bp) => setActiveBreakpoint(bp)}
+          onBreakpointChange={(bp) => {
+            activeBreakpointRef.current = bp;
+          }}
           onLayoutChange={handleLayoutChange}
         >
           {widgets.map((widget) => {
