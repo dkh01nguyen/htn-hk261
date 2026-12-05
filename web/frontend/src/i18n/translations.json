@@ -67,7 +67,7 @@
     "landing": {
       "badge": "HCMUT · CO3053 · Read-Only Telemetry",
       "title": "Quiet precision for living spaces.",
-      "subtitle": "Real-time CO2, temperature, humidity, and node health monitoring across ESP32-C3 greenhouse stations over MQTT and SQLite WAL.",
+      "subtitle": "Real-time CO2, temperature, humidity, and node health monitoring across ESP32-S3 greenhouse stations over MQTT and SQLite WAL.",
       "ctaPrimary": "Open Dashboard",
       "ctaSecondary": "Browse Stations",
       "stats": {
@@ -78,7 +78,7 @@
       },
       "features": {
         "telemetryTitle": "Continuous Telemetry",
-        "telemetryDesc": "SCD41 & SHT31 environmental sensing with live anomaly flags and RSSI link tracking.",
+        "telemetryDesc": "ES-CO2-01 & RT-WS-N01-PE (SHT40) environmental sensing via RS485 Modbus with live anomaly flags and RSSI link tracking.",
         "analyticsTitle": "Interactive History",
         "analyticsDesc": "Multi-range time-series charts, 24-hour aggregations, and instant CSV/JSON export.",
         "zenTitle": "Local-First Control",
@@ -208,7 +208,7 @@
       "copyright": "Copyright",
       "license": "License",
       "architectureTitle": "System Architecture",
-      "architectureDesc": "ESP32-C3 sensor nodes publish CO2, temperature, humidity, and anomaly telemetry over MQTT to a Python collector writing SQLite WAL, served via a read-only FastAPI + React dashboard."
+      "architectureDesc": "ESP32-S3 sensor nodes publish CO2, temperature, humidity, and anomaly telemetry over MQTT to a Python collector writing SQLite WAL, served via a read-only FastAPI + React dashboard."
     },
     "help": {
       "title": "Help & Documentation",
@@ -328,7 +328,7 @@
     "landing": {
       "badge": "HCMUT · CO3053 · Hệ Thống Chỉ Đọc",
       "title": "Sự chính xác tĩnh lặng cho không gian xanh.",
-      "subtitle": "Theo dõi CO2, nhiệt độ, độ ẩm và trạng thái các trạm ESP32-C3 theo thời gian thực qua MQTT và SQLite WAL.",
+      "subtitle": "Theo dõi CO2, nhiệt độ, độ ẩm và trạng thái các trạm ESP32-S3 theo thời gian thực qua MQTT và SQLite WAL.",
       "ctaPrimary": "Mở Bảng Điều Khiển",
       "ctaSecondary": "Xem Các Trạm",
       "stats": {
@@ -339,7 +339,7 @@
       },
       "features": {
         "telemetryTitle": "Dữ Liệu Liên Tục",
-        "telemetryDesc": "Cảm biến môi trường SCD41 & SHT31 kèm cờ bất thường và cường độ tín hiệu RSSI.",
+        "telemetryDesc": "Cảm biến môi trường ES-CO2-01 & RT-WS-N01-PE (SHT40) qua RS485 Modbus kèm cờ bất thường và cường độ tín hiệu RSSI.",
         "analyticsTitle": "Lịch Sử Trực Quan",
         "analyticsDesc": "Biểu đồ đa khung thời gian, thống kê 24 giờ và xuất tệp CSV/JSON tức thì.",
         "zenTitle": "Tùy Biến Cục Bộ",
@@ -469,7 +469,7 @@
       "copyright": "Bản quyền",
       "license": "Giấy phép",
       "architectureTitle": "Kiến trúc hệ thống",
-      "architectureDesc": "Các nút cảm biến ESP32-C3 gửi dữ liệu CO2, nhiệt độ, độ ẩm và cờ bất thường qua MQTT đến bộ thu Python ghi vào SQLite WAL, hiển thị qua FastAPI và giao diện React chỉ đọc."
+      "architectureDesc": "Các nút cảm biến ESP32-S3 gửi dữ liệu CO2, nhiệt độ, độ ẩm và cờ bất thường qua MQTT đến bộ thu Python ghi vào SQLite WAL, hiển thị qua FastAPI và giao diện React chỉ đọc."
     },
     "help": {
       "title": "Trợ giúp & Tài liệu",

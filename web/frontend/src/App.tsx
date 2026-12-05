@@ -1,9 +1,17 @@
-import { useEffect } from "react";
+import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { PrefsProvider, usePrefs } from "./context/PrefsContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AppShell } from "./components/layout/AppShell";
+import { LandingPage } from "./pages/LandingPage";
+import { HomePage } from "./pages/HomePage";
+import { StationListPage } from "./pages/StationListPage";
+import { StationDetailPage } from "./pages/StationDetailPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { AboutPage } from "./pages/AboutPage";
+import { HelpPage } from "./pages/HelpPage";
+import { ErrorPage } from "./pages/ErrorPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,28 +43,30 @@ function DocumentTitleSync() {
   return null;
 }
 
-function PlaceholderRoute({
-  titleKey,
-  subtitleKey,
-}: {
-  titleKey: string;
-  subtitleKey: string;
-}) {
-  const { t } = usePrefs();
-  return (
-    <section className="glass-card" style={{ display: "grid", gap: "0.75rem" }}>
-      <h1 style={{ margin: 0, fontSize: "1.6rem" }}>{t(titleKey)}</h1>
-      <p style={{ margin: 0, color: "var(--text-secondary)" }}>{t(subtitleKey)}</p>
-      <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-        <Link to="/home" className="btn btn--primary">
-          {t("landing.ctaPrimary")}
-        </Link>
-        <Link to="/station" className="btn">
-          {t("landing.ctaSecondary")}
-        </Link>
-      </div>
-    </section>
-  );
+class AppErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("UI boundary caught error:", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <AppShell>
+          <ErrorPage defaultCode="500" />
+        </AppShell>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 function AppRoutes() {
@@ -64,54 +74,15 @@ function AppRoutes() {
     <AppShell>
       <DocumentTitleSync />
       <Routes>
-        <Route
-          path="/"
-          element={<PlaceholderRoute titleKey="landing.title" subtitleKey="landing.subtitle" />}
-        />
-        <Route
-          path="/home"
-          element={<PlaceholderRoute titleKey="home.title" subtitleKey="home.subtitle" />}
-        />
-        <Route
-          path="/station"
-          element={<PlaceholderRoute titleKey="stations.title" subtitleKey="stations.subtitle" />}
-        />
-        <Route
-          path="/station/:id"
-          element={
-            <PlaceholderRoute titleKey="stations.title" subtitleKey="stations.subtitle" />
-          }
-        />
-        <Route
-          path="/settings"
-          element={<PlaceholderRoute titleKey="settings.title" subtitleKey="settings.subtitle" />}
-        />
-        <Route
-          path="/about"
-          element={<PlaceholderRoute titleKey="about.title" subtitleKey="about.subtitle" />}
-        />
-        <Route
-          path="/help"
-          element={<PlaceholderRoute titleKey="help.title" subtitleKey="help.subtitle" />}
-        />
-        <Route
-          path="/errors"
-          element={
-            <PlaceholderRoute
-              titleKey="errors.notFoundTitle"
-              subtitleKey="errors.notFoundDesc"
-            />
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <PlaceholderRoute
-              titleKey="errors.notFoundTitle"
-              subtitleKey="errors.notFoundDesc"
-            />
-          }
-        />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/station" element={<StationListPage />} />
+        <Route path="/station/:id" element={<StationDetailPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/errors" element={<ErrorPage />} />
+        <Route path="*" element={<ErrorPage defaultCode="404" />} />
       </Routes>
     </AppShell>
   );
@@ -123,7 +94,9 @@ export function App() {
       <PrefsProvider>
         <ToastProvider>
           <BrowserRouter>
-            <AppRoutes />
+            <AppErrorBoundary>
+              <AppRoutes />
+            </AppErrorBoundary>
           </BrowserRouter>
         </ToastProvider>
       </PrefsProvider>
