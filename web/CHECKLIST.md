@@ -48,6 +48,6 @@ Target release date: `2026-12-05`
 
 | Task | Responsible Agent | Target Date | Status |
 | --- | --- | --- | --- |
-| Merge `main` into `deploy` on `hungthinhcloud` (`/opt/docker/miotGarden`) | Agent 5 (`devops-docs`) | 2026-12-05 | [ ] |
-| Build & run dashboard container mounted to collector SQLite WAL volume and configure NPM proxy | Agent 5 (`devops-docs`) | 2026-12-05 | [ ] |
-| Run browser verification on `https://miotgarden.hungthinhcloud.freeddns.org` across all routes | Agent 4 (`qa-verifier`) | 2026-12-05 | [ ] |
+| Merge `main` into `deploy` on `hungthinhcloud` (`/opt/docker/miotGarden`) | Agent 5 (`devops-docs`) | 2026-12-05 | [x] |
+| Build & run dashboard container mounted to collector SQLite WAL volume and configure NPM proxy | Agent 5 (`devops-docs`) | 2026-12-05 | [x] |
+| Run browser verification on `https://miotgarden.hungthinhcloud.freeddns.org` across all routes | Agent 4 (`qa-verifier`) | 2026-12-05 | [x] |

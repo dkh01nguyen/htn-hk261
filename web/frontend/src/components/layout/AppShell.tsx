@@ -146,7 +146,7 @@ export function AppShell({ children, quickToolbar }: AppShellProps) {
           </div>
           <nav className="app-footer__links" aria-label="Footer">
             <a
-              href="https://github.com/HCMUT-CO3053-261-18/miotGarden"
+              href="https://github.com/dkh01nguyen/htn-hk261"
               target="_blank"
               rel="noopener noreferrer"
             >

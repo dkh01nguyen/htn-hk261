@@ -271,7 +271,11 @@ export function ChartTimeseriesWidget({ widget, stations }: TelemetryWidgetProps
   const { prefs, resolvedTheme, t } = usePrefs();
   const isVi = prefs.language === "vi";
 
-  const targetStationId = widget.config.stationId || stations[0]?.node_id || "";
+  const defaultStation =
+    stations.find((s) => s.online && s.record_count > 0) ??
+    stations.find((s) => s.record_count > 0) ??
+    stations[0];
+  const targetStationId = widget.config.stationId || defaultStation?.node_id || "";
   const range = widget.config.range ?? "24h";
   const sensor = widget.config.sensor ?? "all";
   const refetchMs = prefs.refreshMs > 0 ? prefs.refreshMs : false;
@@ -342,7 +346,7 @@ export function ChartTimeseriesWidget({ widget, stations }: TelemetryWidgetProps
             ? {
                 silent: true,
                 symbol: "none",
-                label: { formatter: "{b}: {c}", color: tokens.textColor, fontSize: 10 },
+                label: { formatter: "{b}: {c}", position: "insideEndTop", color: tokens.textColor, fontSize: 10 },
                 data: [
                   {
                     name: isVi ? "Cảnh báo" : "Warn",

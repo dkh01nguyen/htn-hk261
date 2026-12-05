@@ -887,6 +887,13 @@ dialog.zen-dialog::backdrop {
   background: var(--surface-glass);
 }
 
+@media (max-width: 640px) {
+  .table-wrapper {
+    max-block-size: none;
+    overflow: visible;
+  }
+}
+
 .data-table {
   width: 100%;
   border-collapse: separate;

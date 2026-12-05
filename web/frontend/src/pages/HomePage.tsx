@@ -37,8 +37,8 @@ import { WidgetConfigModal } from "../components/widgets/WidgetConfigModal";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
-const BREAKPOINTS = { lg: 1100, md: 840, sm: 580, xs: 400, xxs: 0 };
-const COLS = { lg: 12, md: 12, sm: 6, xs: 4, xxs: 2 };
+const BREAKPOINTS = { lg: 1100, md: 840, sm: 580, xs: 420, xxs: 0 };
+const COLS = { lg: 12, md: 12, sm: 6, xs: 2, xxs: 1 };
 
 function buildResponsiveLayouts(widgets: WidgetInstance[]): Layouts {
   const lgLayout: Layout[] = widgets.map((w) => ({
@@ -51,26 +51,36 @@ function buildResponsiveLayouts(widgets: WidgetInstance[]): Layouts {
     minH: w.minH ?? 2,
   }));
 
-  const scaleLayout = (targetCols: number): Layout[] =>
-    widgets.map((w, idx) => {
-      const scaledW = Math.min(targetCols, Math.max(1, Math.round((w.w / 12) * targetCols)));
+  const scaleLayout = (targetCols: number): Layout[] => {
+    let cursorY = 0;
+    return widgets.map((w, idx) => {
+      const scaledW =
+        targetCols === 1
+          ? 1
+          : Math.min(targetCols, Math.max(1, Math.round((w.w / 12) * targetCols)));
+      const x = targetCols === 1 ? 0 : (idx * scaledW) % targetCols;
+      const y = cursorY;
+      if (targetCols === 1 || x + scaledW >= targetCols) {
+        cursorY += w.h;
+      }
       return {
         i: w.id,
-        x: targetCols <= 2 ? 0 : (idx * scaledW) % targetCols,
-        y: idx * w.h,
+        x,
+        y,
         w: scaledW,
         h: w.h,
-        minW: Math.min(targetCols, w.minW ?? 2),
+        minW: Math.min(targetCols, w.minW ?? 1),
         minH: w.minH ?? 2,
       };
     });
+  };
 
   return {
     lg: lgLayout,
     md: lgLayout,
     sm: scaleLayout(6),
-    xs: scaleLayout(4),
-    xxs: scaleLayout(2),
+    xs: scaleLayout(2),
+    xxs: scaleLayout(1),
   };
 }
 
@@ -252,7 +262,7 @@ export function HomePage() {
   };
 
   return (
-    <div style={{ display: "grid", gap: "1rem" }}>
+    <div style={{ display: "grid", gap: "1rem", minWidth: 0 }}>
       <header
         className="glass-card"
         style={{
