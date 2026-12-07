@@ -14,7 +14,7 @@ import db
 
 COLS = ["received_at", "kind", "node_id", "seq", "uptime_s", "rssi", "label", "anomaly",
         "anomaly_event", "co2_ppm", "temperature_c", "humidity_rh", "valid_co2", "valid_th",
-        "online", "ip", "fw"]
+        "online", "ip", "fw", "label_name"]
 
 
 def parse_tz(s):
@@ -51,6 +51,12 @@ def export(con, node, start, end, tz, out, include_status=True):
     for ts, kind, r in rows:
         r["received_at"] = datetime.fromtimestamp(ts, tz).isoformat(sep=" ", timespec="seconds")
         r["kind"] = kind
+        if kind == "telemetry":
+            lbl = db.coerce_label(r.get("label"))
+            r["label"] = lbl if lbl is not None else r.get("label")
+            r["label_name"] = db.label_name(lbl)
+            anom = db.resolve_anomaly(r.get("anomaly"), lbl)
+            r["anomaly"] = "" if anom is None else ("true" if anom else "false")
         wr.writerow(["" if r.get(c) is None else r.get(c) for c in COLS])
     return len(rows)
 
