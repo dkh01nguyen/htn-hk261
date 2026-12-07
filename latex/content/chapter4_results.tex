@@ -1,72 +1,5 @@
 \section{Kết quả thực nghiệm và đánh giá hiệu năng}
 \label{sec:chapter4_results}
-
-\subsection{Kết quả kiểm nghiệm và hiệu chuẩn cảm biến}
-Để bảo đảm tính chuẩn xác trong các quyết định giám sát và cảnh báo vi khí hậu, toàn bộ các kênh cảm biến công nghiệp của Sensor Node đã được tiến hành thử nghiệm đối chuẩn với các thiết bị đo lường chuyên dụng trong phòng thí nghiệm.
-
-\subsubsection{Hiệu chuẩn cảm biến nhiệt độ và độ ẩm không khí RT-WS-N01-PE}
-Cảm biến nhiệt độ và độ ẩm RT-WS-N01-PE (tích hợp chip Sensirion SHT40) được đo đạc đối sánh cùng thiết bị đo chuẩn Testo 625 tại các mức nhiệt độ môi trường từ $[\dots]\,\si{\degreeCelsius}$ đến $[\dots]\,\si{\degreeCelsius}$ và độ ẩm từ $[\dots]\,\si{\percent}$ đến $[\dots]\,\si{\percent}$ RH. Kết quả thực nghiệm tại Bảng~\ref{tab:sensor_validation} chứng minh sai số nhiệt độ trung bình chỉ đạt $\pm [\dots]\,\si{\degreeCelsius}$ và sai số độ ẩm không vượt quá $\pm [\dots]\,\si{\percent}$ RH, hoàn toàn thỏa mãn các tiêu chuẩn khắt khe trong nông nghiệp công nghệ cao.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Kết quả kiểm nghiệm đối chuẩn cảm biến nhiệt ẩm RT-WS-N01-PE}
-    \label{tab:sensor_validation}
-    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
-    \begin{tabular}{|c|c|c|c|c|}
-        \hline
-        \textbf{Lần đo} & \textbf{Thiết bị chuẩn (\si{\degreeCelsius})} & \textbf{RT-WS-N01-PE (\si{\degreeCelsius})} & \textbf{Chuẩn RH (\%)} & \textbf{RT-WS-N01-PE RH (\%)} \\
-        \hline
-        1 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        2 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        3 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        4 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        5 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Sai số TB} & \multicolumn{2}{c|}{$\pm [\dots]\,\si{\degreeCelsius}$} & \multicolumn{2}{c|}{$\pm [\dots]\,\si{\percent}$ RH} \\
-        \hline
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
-
-\subsubsection{Hiệu chuẩn cảm biến nồng độ khí $CO_2$ quang học NDIR (ES-CO2-01)}
-Cảm biến nồng độ khí $CO_2$ ES-CO2-01 được đối chuẩn với máy đo nồng độ $CO_2$ chuẩn công nghiệp Testo 535 trong buồng khí kín thí nghiệm tại các mức nồng độ từ khí quyển thông thường ($[\dots]$ ppm) đến ngưỡng nồng độ cao ($[\dots]$ ppm).
-
-Bảng~\ref{tab:co2_validation} trình bày kết quả đo đạc thực nghiệm đối chuẩn của cảm biến $CO_2$.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Kết quả kiểm nghiệm đối chuẩn cảm biến nồng độ $CO_2$ ES-CO2-01}
-    \label{tab:co2_validation}
-    \begin{adjustbox}{width=0.9\textwidth,center=\textwidth}
-    \begin{tabular}{|c|c|c|c|c|}
-        \hline
-        \textbf{Điểm chuẩn} & \textbf{Máy chuẩn Testo 535 (ppm)} & \textbf{ES-CO2-01 (ppm)} & \textbf{Chênh lệch (ppm)} & \textbf{Sai số tương đối (\%)} \\
-        \hline
-        1 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        2 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        3 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        4 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        5 & $[\dots]$ & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        \textbf{Sai số TB} & \multicolumn{2}{c|}{---} & $\pm [\dots]$ ppm & \textbf{$\pm [\dots]\%$} \\
-        \hline
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
-
-Kết quả thực nghiệm khẳng định sai số tương đối trung bình của cảm biến quang học NDIR chỉ là $[\dots]\%$, thấp hơn nhiều so với ngưỡng cho phép ($\pm [\dots]\%$) của nhà sản xuất, bảo đảm độ nhạy cao khi giám sát môi trường khí sinh học.
-
-\subsubsection{Độ tin cậy đường truyền công nghiệp RS485 Modbus RTU}
-Đường truyền bus RS485 kết nối từ module SP3485 đến hai cảm biến được thử nghiệm liên tục với $[\dots]$ khung truyền Modbus RTU ở các cự ly cáp $[\dots]\,\si{\meter}$, $[\dots]\,\si{\meter}$, $[\dots]\,\si{\meter}$ và $[\dots]\,\si{\meter}$. Tỉ lệ lỗi khung truyền (Frame Error Rate - FER) ghi nhận ở cự ly $[\dots]\,\si{\meter}$ trong môi trường nhiều nhiễu điện từ chỉ đạt $[\dots]\%$, chứng minh tính ổn định tuyệt đối của tầng vật lý vi sai RS485.
-
 \subsection{Đánh giá hiệu năng mô hình học máy nhúng TinyML trên ESP32-S3}
 Mô hình mạng nơ-ron phân loại vi khí hậu và phát hiện bất thường được lượng tử hóa số nguyên INT8 và biên dịch bằng TensorFlow Lite for Microcontrollers (TFLM). Hiệu năng thực thi trên nhân vi xử lý ESP32-S3 (xung nhịp $[\dots]\,\si{\mega\hertz}$) được tổng hợp trong Bảng~\ref{tab:tinyml_performance}.
 
@@ -134,13 +67,14 @@ Bảng~\ref{tab:mqtt_performance} thể hiện kết quả kiểm tra với $[\d
 
 Nhờ cơ chế truyền dẫn qua giao thức TCP/IP của MQTT, tỉ lệ mất dữ liệu luôn được kiểm soát dưới $[\dots]\%$. Khi ngắt cưỡng bức kết nối Wi-Fi, thuật toán Exponential Backoff tích hợp trên vi điều khiển giúp thiết bị tự động khôi phục kết nối MQTT trong vòng chưa đầy $[\dots]\,\si{\second}$ ngay sau khi có lại sóng mạng.
 
-\subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng LVGL 9}
+\subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng}
 Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R đạt được các chỉ số vận hành mượt mà và trực quan:
 \begin{itemize}[label=-]
     \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ $[\dots]$ FPS đến $[\dots]$ FPS. Đồ thị nhiệt độ $[\dots]$ giây và các đồng hồ đo độ ẩm, $CO_2$ dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình nhờ cơ chế Partial Double Buffering qua DMA SPI.
     \vspace{-10pt}
     \item \textbf{Mức độ chiếm dụng bộ nhớ trên CYD}:
     \begin{itemize}[label=-]
+        \vspace{-10pt}
         \item Bộ nhớ Flash: $[\dots]$\,kB (chiếm khoảng $[\dots]$\% phân vùng firmware).
         \vspace{-10pt}
         \item Bộ nhớ RAM Heap: Vận hành ổn định với mức tiêu thụ xấp xỉ $[\dots]\,\si{\kilo\byte}$ SRAM trên tổng số $[\dots]\,\si{\kilo\byte}$, không phát sinh hiện tượng rò rỉ bộ nhớ sau $[\dots]$ giờ chạy liên tục.
@@ -149,42 +83,11 @@ Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R 
     \item \textbf{Đồng bộ màn hình Cloud Web Dashboard}: Dữ liệu vi khí hậu và nhật ký sự cố được hiển thị đồng thời trên Cloud Web Dashboard với độ trễ trễ mạng so với màn hình cục bộ CYD dưới $[\dots]\,\si{\milli\second}$.
 \end{itemize}
 
-\subsection{Kiểm thử kịch bản cảnh báo nguy hiểm và Webserver tại chỗ}
+\subsection{Kiểm thử kịch bản cảnh báo nguy hiểm}
 Hệ thống được kích hoạt thử nghiệm trong các tình huống lỗi giả lập nhằm thẩm định cơ chế phản xạ cảnh báo thông minh:
 \begin{itemize}[label=-]
     \item \textbf{Kịch bản nồng độ $CO_2$ tăng vọt (High $CO_2$ Hazard)}: Giả lập khí thở trực tiếp làm nồng độ $CO_2$ tăng nhanh từ $[\dots]$ ppm lên trên $[\dots]$ ppm. Mô hình TinyML phát hiện đạo hàm $dCO_2/dt > [\dots]\,\text{ppm/s}$, kích hoạt sự kiện cảnh báo trong vòng $[\dots]\,\si{\milli\second}$ (nhanh hơn $[\dots]\,\si{\second}$ so với cơ chế ngưỡng cứng cố định). Trạm CYD lập tức chuyển đồng hồ $CO_2$ sang màu đỏ, bật còi buzzer và đẩy thông điệp cảnh báo lên topic \texttt{miotGarden/slave-a1b2/alerts}.
     \vspace{-10pt}
     \item \textbf{Kịch bản sốc nhiệt vi khí hậu (Heat Stress)}: Giả lập môi trường nhiệt độ tăng cao vượt $[\dots]\,\si{\degreeCelsius}$ trong khi độ ẩm không khí giảm dưới $[\dots]\,\si{\percent}$. Mô hình phân loại kích hoạt cảnh báo nguy cơ héo lá non, lưu ngay lập tức một sự kiện mới vào khung 5 cảnh báo gần nhất trên màn hình hiển thị.
     \vspace{-10pt}
-    \item \textbf{Thử nghiệm Webserver cấu hình tại hiện trường}: Nhấn nút BOOT trên Sensor Node, kết nối điện thoại vào mạng Wi-Fi \code{miotGarden-a1b2} và mở trình duyệt truy cập \url{http://192.168.4.1}. Thử nghiệm thay đổi chu kỳ lấy mẫu sang $[\dots]\,\si{\milli\second}$ và đổi ngưỡng cảnh báo $CO_2$ thành $[\dots]$ ppm; kết quả hệ thống áp dụng thông số mới ngay lập tức mà không cần khởi động lại vi điều khiển.
 \end{itemize}
-
-\subsection{Đánh giá công suất tiêu thụ điện năng}
-Dòng tiêu thụ của Sensor Node (ESP32-S3) và Trạm hiển thị CYD được đo đạc chính xác qua thiết bị phân tích công suất DC chuyên dụng tại nguồn cấp $[\dots]\,\si{\volt}$ DC và các đường nguồn hạ áp. Kết quả được tổng hợp trong Bảng~\ref{tab:power_consumption}.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Bảng phân tích dòng điện và công suất tiêu thụ của các phân hệ}
-    \label{tab:power_consumption}
-    \begin{adjustbox}{width=1\textwidth,center=\textwidth}
-    \begin{tabular}{|l|c|c|c|}
-        \hline
-        \textbf{Phân hệ / Chế độ hoạt động} & \textbf{Điện áp (V)} & \textbf{Dòng điện TB (mA)} & \textbf{Công suất (W)} \\
-        \hline
-        \textbf{Sensor Node} - Đọc RS485, chạy TinyML \& phát Wi-Fi MQTT & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Sensor Node} - Nghỉ giữa các chu kỳ đo (Modem-Sleep) & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Cảm biến ES-CO2-01 \& RT-WS-N01-PE} - Chế độ sấy NDIR & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Central Display Node (CYD)} - Bật màn hình 100\% độ sáng & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Central Display Node (CYD)} - Giảm độ sáng đèn nền $[\dots]$\% & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-        \textbf{Toàn hệ thống} - Hoạt động đồng thời toàn phần cực đại & $[\dots]$ & $[\dots]$ & $[\dots]$ \\
-        \hline
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
-
-Công suất tiêu thụ tổng thể của toàn hệ thống khi hoạt động liên tục chỉ xấp xỉ $[\dots]\,\si{\watt}$. Mức tiêu thụ điện năng này cực kỳ tiết kiệm, bảo đảm hệ thống vận hành bền bỉ và kinh tế trong điều kiện canh tác nông nghiệp thực tế.
