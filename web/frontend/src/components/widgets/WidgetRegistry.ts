@@ -8,6 +8,7 @@ export type WidgetType =
   | "sys_alerts_count"
   | "chart_timeseries"
   | "sys_station_list"
+  | "sys_tinyml_status"
   | "sys_alerts_list"
   | "action_refresh"
   | "action_settings"
@@ -169,6 +170,19 @@ export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
     defaultConfig: {},
   },
   {
+    type: "sys_tinyml_status",
+    category: "system",
+    titleEn: "TinyML Anomaly Detection",
+    titleVi: "Phát hiện bất thường TinyML",
+    descEn: "Live 5-class physiological state (0..4), anomaly boolean, and class distribution.",
+    descVi: "Trạng thái sinh lý 5 nhãn (0..4), cờ bất thường và phân bố mẫu.",
+    defaultW: 12,
+    defaultH: 3,
+    minW: 4,
+    minH: 2,
+    defaultConfig: {},
+  },
+  {
     type: "sys_alerts_list",
     category: "system",
     titleEn: "Alert Feed",
@@ -308,10 +322,21 @@ export const DEFAULT_WIDGETS: WidgetInstance[] = [
     config: {},
   },
   {
+    id: "w-sys-tinyml",
+    type: "sys_tinyml_status",
+    x: 0,
+    y: 7,
+    w: 12,
+    h: 3,
+    minW: 4,
+    minH: 2,
+    config: {},
+  },
+  {
     id: "w-sys-station-list",
     type: "sys_station_list",
     x: 0,
-    y: 7,
+    y: 10,
     w: 12,
     h: 4,
     minW: 4,
@@ -319,6 +344,17 @@ export const DEFAULT_WIDGETS: WidgetInstance[] = [
     config: {},
   },
 ];
+
+const LEGACY_DEFAULT_IDS = new Set([
+  "w-sys-stations",
+  "w-kpi-co2",
+  "w-kpi-temp",
+  "w-kpi-humidity",
+  "w-chart-main",
+  "w-sys-alerts-count",
+  "w-sys-alerts-list",
+  "w-sys-station-list",
+]);
 
 function cloneWidgets(widgets: WidgetInstance[]): WidgetInstance[] {
   return widgets.map((w) => ({
@@ -440,7 +476,16 @@ export function loadWidgets(): WidgetInstance[] {
         valid.push(sanitized);
       }
     }
-    return valid.length > 0 ? valid : cloneWidgets(DEFAULT_WIDGETS);
+    if (valid.length === 0) {
+      return cloneWidgets(DEFAULT_WIDGETS);
+    }
+    const isUnmodifiedLegacyDefault =
+      valid.length === LEGACY_DEFAULT_IDS.size &&
+      valid.every((item) => LEGACY_DEFAULT_IDS.has(item.id));
+    if (isUnmodifiedLegacyDefault) {
+      return cloneWidgets(DEFAULT_WIDGETS);
+    }
+    return valid;
   } catch {
     return cloneWidgets(DEFAULT_WIDGETS);
   }

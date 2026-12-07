@@ -18,6 +18,7 @@ import { DataTable, type DataTableColumn } from "../components/ui/DataTable";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import { usePrefs } from "../context/PrefsContext";
 import { formatTimestamp } from "../utils/alerts";
+import { getTinyMlStatus } from "../utils/tinyml";
 
 const STATUS_FILTER_OPTIONS: ReadonlyArray<{
   value: StationStatusFilter;
@@ -118,6 +119,46 @@ export function StationListPage() {
             ) : null}
           </div>
         ),
+      },
+      {
+        key: "tinyml",
+        header: t("stations.columns.tinyml"),
+        sortable: true,
+        sortType: "number",
+        sortValue: (row) => getTinyMlStatus(row.latest).label,
+        render: (row) => {
+          const ml = getTinyMlStatus(row.latest);
+          if (ml.label === null && ml.anomaly === null) {
+            return (
+              <span className="tabular" style={{ color: "var(--text-muted)" }}>
+                {t("common.unknown")}
+              </span>
+            );
+          }
+          const title = ml.labelName ? t(`tinyml.labels.${ml.labelName}`) : "";
+          return (
+            <div style={{ display: "grid", gap: "0.2rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.3rem" }}>
+                <span className={`badge badge--${ml.tone} tabular`}>
+                  {ml.label !== null ? `#${ml.label}` : t("common.unknown")}
+                  {ml.labelName ? ` · ${ml.labelName}` : ""}
+                </span>
+                {ml.anomaly !== null ? (
+                  <span
+                    className={`badge ${ml.anomaly ? "badge--danger" : "badge--ok"} tabular`}
+                  >
+                    {ml.anomaly ? t("tinyml.anomalyTrue") : t("tinyml.anomalyFalse")}
+                  </span>
+                ) : null}
+              </div>
+              {title ? (
+                <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                  {title}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
       },
       {
         key: "co2_ppm",

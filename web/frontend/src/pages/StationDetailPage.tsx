@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowsClockwise,
   CheckCircle,
+  Cpu,
   DownloadSimple,
   Drop,
   Thermometer,
@@ -27,7 +28,8 @@ import { ChartCanvas, getChartThemeTokens } from "../components/ui/ChartCanvas";
 import { DataTable, type DataTableColumn } from "../components/ui/DataTable";
 import { SkeletonCard, SkeletonLine } from "../components/ui/Skeleton";
 import { usePrefs } from "../context/PrefsContext";
-import { formatTimestamp, mergeAlerts } from "../utils/alerts";
+import { formatAlertTitle, formatTimestamp, mergeAlerts } from "../utils/alerts";
+import { getTinyMlStatus } from "../utils/tinyml";
 
 const TIME_RANGES: ReadonlyArray<TimeRangeKey> = [
   "1h",
@@ -432,6 +434,8 @@ export function StationDetailPage() {
   const rhOutOfRange =
     rhVal !== null &&
     (rhVal < prefs.thresholds.rhMin || rhVal > prefs.thresholds.rhMax);
+
+  const tinyml = getTinyMlStatus(latest);
 
   return (
     <div style={{ display: "grid", gap: "1.25rem" }}>
@@ -882,6 +886,82 @@ export function StationDetailPage() {
             %RH
           </div>
         </div>
+
+        {/* TinyML Anomaly Classification Card */}
+        <div className="glass-card" style={{ display: "grid", gap: "0.6rem" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.5rem",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                fontWeight: 600,
+                color: "var(--text-secondary)",
+              }}
+            >
+              <Cpu size={18} aria-hidden="true" />
+              <span>{t("tinyml.title")}</span>
+            </span>
+            <span
+              className={`badge ${
+                tinyml.anomaly === true
+                  ? "badge--danger"
+                  : tinyml.anomaly === false
+                    ? "badge--ok"
+                    : "badge--neutral"
+              } tabular`}
+            >
+              {t("tinyml.anomalyFlag")}:{" "}
+              {tinyml.anomaly === null
+                ? t("common.unknown")
+                : tinyml.anomaly
+                  ? t("tinyml.anomalyTrue")
+                  : t("tinyml.anomalyFalse")}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0.5rem" }}>
+            <span
+              className="tabular"
+              style={{
+                fontSize: "1.65rem",
+                fontWeight: 800,
+                color:
+                  tinyml.tone === "ok"
+                    ? "var(--ok)"
+                    : tinyml.tone === "warn"
+                      ? "var(--warn)"
+                      : tinyml.tone === "info"
+                        ? "var(--info)"
+                        : tinyml.tone === "danger"
+                          ? "var(--danger)"
+                          : "var(--text-muted)",
+              }}
+            >
+              {tinyml.label !== null ? `#${tinyml.label}` : "—"}
+            </span>
+            <span className={`badge badge--${tinyml.tone} tabular`}>
+              {tinyml.labelName ?? t("common.unknown")}
+            </span>
+          </div>
+
+          <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+            {tinyml.labelName ? t(`tinyml.labels.${tinyml.labelName}`) : t("common.unknown")}
+          </div>
+
+          {tinyml.labelName ? (
+            <div style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+              {t(`tinyml.hints.${tinyml.labelName}`)}
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* Time Range Selector + ECharts Visualizations */}
@@ -990,11 +1070,7 @@ export function StationDetailPage() {
         ) : (
           <ul className="notif-list">
             {mergedAlerts.map((alert) => {
-              const translatedCode = t(`notifications.codes.${alert.code}`);
-              const label =
-                translatedCode !== `notifications.codes.${alert.code}`
-                  ? translatedCode
-                  : alert.message;
+              const label = formatAlertTitle(alert, t);
               return (
                 <li key={alert.id} className="notif-item">
                   <div className="notif-item__top">

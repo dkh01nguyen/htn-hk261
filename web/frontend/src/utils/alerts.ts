@@ -1,5 +1,30 @@
 import type { AlertItem, StationSummary } from "../api/types";
 import type { ThresholdPrefs } from "../context/PrefsContext";
+import { getTinyMlLabelName, normalizeTinyMlLabel } from "./tinyml";
+
+export function formatAlertTitle(
+  alert: AlertItem,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (alert.code === "ANOMALY_ACTIVE" || alert.code === "ANOMALY_EVENT") {
+    const rawLabel = normalizeTinyMlLabel(alert.details?.label);
+    const labelName =
+      typeof alert.details?.label_name === "string"
+        ? alert.details.label_name
+        : getTinyMlLabelName(rawLabel);
+    if (rawLabel !== null && rawLabel !== 0 && labelName) {
+      const categoryLabel = t(`tinyml.labels.${labelName}`);
+      if (categoryLabel !== `tinyml.labels.${labelName}`) {
+        return `${categoryLabel} (${labelName} · #${rawLabel})`;
+      }
+      return `${labelName} (#${rawLabel})`;
+    }
+  }
+  const translatedCode = t(`notifications.codes.${alert.code}`);
+  return translatedCode !== `notifications.codes.${alert.code}`
+    ? translatedCode
+    : alert.message;
+}
 
 export function evaluateThresholdAlerts(
   stations: StationSummary[],

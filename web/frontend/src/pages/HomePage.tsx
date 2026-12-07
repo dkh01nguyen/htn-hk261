@@ -247,6 +247,7 @@ export function HomePage() {
       case "sys_records_count":
       case "sys_alerts_count":
       case "sys_station_list":
+      case "sys_tinyml_status":
       case "sys_alerts_list":
         return (
           <SystemStatusWidget

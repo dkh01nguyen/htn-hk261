@@ -4,12 +4,14 @@ import {
   ArrowRight,
   Broadcast,
   CheckCircle,
+  Cpu,
   Database,
   WarningOctagon,
 } from "@phosphor-icons/react";
 import type { AlertItem, OverviewResponse } from "../../api/types";
 import { usePrefs } from "../../context/PrefsContext";
-import { formatTimestamp, mergeAlerts } from "../../utils/alerts";
+import { formatAlertTitle, formatTimestamp, mergeAlerts } from "../../utils/alerts";
+import { getTinyMlLabelName, getTinyMlStatus, TelemetryLabel } from "../../utils/tinyml";
 import { SkeletonLine } from "../ui/Skeleton";
 import type { WidgetInstance } from "./WidgetRegistry";
 
@@ -256,6 +258,151 @@ export function SystemStatusWidget({
       );
     }
 
+    case "sys_tinyml_status": {
+      const targetStations = widget.config.stationId
+        ? stations.filter((s) => s.node_id === widget.config.stationId)
+        : stations;
+      const telemetryPool = (overview?.recent_telemetry ?? []).filter((pt) =>
+        widget.config.stationId ? pt.node_id === widget.config.stationId : true,
+      );
+      const classCounts = [
+        TelemetryLabel.OPTIMAL,
+        TelemetryLabel.STOMATAL_CLOSURE,
+        TelemetryLabel.FUNGAL_RISK,
+        TelemetryLabel.CO2_STARVATION,
+        TelemetryLabel.CO2_EXCESS,
+      ].map((code) => {
+        const enumName = getTinyMlLabelName(code) ?? "OPTIMAL";
+        const count = telemetryPool.filter((pt) => getTinyMlStatus(pt).label === code).length;
+        return {
+          code,
+          enumName,
+          count,
+          tone:
+            code === TelemetryLabel.OPTIMAL
+              ? "ok"
+              : code === TelemetryLabel.FUNGAL_RISK
+                ? "info"
+                : code === TelemetryLabel.CO2_STARVATION
+                  ? "warn"
+                  : "danger",
+        };
+      });
+
+      if (targetStations.length === 0) {
+        return (
+          <div style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>
+            {t("app.noData")}
+          </div>
+        );
+      }
+
+      return (
+        <div style={{ display: "grid", gap: "0.7rem", maxBlockSize: "100%", overflow: "auto" }}>
+          <ul
+            style={{
+              listStyle: "none",
+              margin: 0,
+              padding: 0,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "0.55rem",
+            }}
+          >
+            {targetStations.map((station) => {
+              const ml = getTinyMlStatus(station.latest);
+              const labelTitle = ml.labelName
+                ? t(`tinyml.labels.${ml.labelName}`)
+                : t("common.unknown");
+              const hintText = ml.labelName ? t(`tinyml.hints.${ml.labelName}`) : "";
+              const anomalyBadgeClass =
+                ml.anomaly === true
+                  ? "badge--danger"
+                  : ml.anomaly === false
+                    ? "badge--ok"
+                    : "badge--neutral";
+
+              return (
+                <li key={station.node_id}>
+                  <Link
+                    to={`/station/${encodeURIComponent(station.node_id)}`}
+                    style={{
+                      display: "grid",
+                      gap: "0.35rem",
+                      padding: "0.65rem 0.8rem",
+                      borderRadius: "var(--radius-md)",
+                      border: "1px solid var(--border-glass)",
+                      background: "var(--surface-subtle)",
+                      color: "var(--text-primary)",
+                      textDecoration: "none",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "0.4rem",
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                        <Cpu size={15} weight="duotone" style={{ color: "var(--accent)" }} aria-hidden="true" />
+                        <strong className="tabular" style={{ fontSize: "0.88rem" }}>
+                          {station.node_id}
+                        </strong>
+                      </span>
+                      <span className={`badge ${anomalyBadgeClass} tabular`}>
+                        {t("tinyml.anomalyFlag")}:{" "}
+                        {ml.anomaly === null
+                          ? t("common.unknown")
+                          : ml.anomaly
+                            ? t("tinyml.anomalyTrue")
+                            : t("tinyml.anomalyFalse")}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                      }}
+                    >
+                      <span className={`badge badge--${ml.tone} tabular`}>
+                        {ml.label !== null ? `#${ml.label}` : t("common.unknown")}{" "}
+                        {ml.labelName ? `· ${ml.labelName}` : ""}
+                      </span>
+                      <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>{labelTitle}</span>
+                    </div>
+
+                    {hintText ? (
+                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                        {hintText}
+                      </div>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {telemetryPool.length > 0 ? (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.4rem" }}>
+              <span style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                {t("tinyml.recentDistribution")} ({t("tinyml.samplesCount", { count: telemetryPool.length })}):
+              </span>
+              {classCounts.map((item) => (
+                <span key={item.code} className={`badge badge--${item.tone} tabular`}>
+                  #{item.code} {item.enumName}: {item.count}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
     case "sys_alerts_list": {
       if (mergedAlerts.length === 0) {
         return (
@@ -291,11 +438,7 @@ export function SystemStatusWidget({
           }}
         >
           {mergedAlerts.slice(0, 12).map((alert) => {
-            const translatedCode = t(`notifications.codes.${alert.code}`);
-            const label =
-              translatedCode !== `notifications.codes.${alert.code}`
-                ? translatedCode
-                : alert.message;
+            const label = formatAlertTitle(alert, t);
             return (
               <li key={alert.id}>
                 <Link

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from enum import IntEnum
 import io
 import re
 import sqlite3
@@ -10,6 +11,17 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .db import get_existing_tables
+
+
+class TelemetryLabel(IntEnum):
+    """Canonical TinyML physiological microclimate classes (matches GerberaAlertClass)."""
+
+    OPTIMAL = 0
+    STOMATAL_CLOSURE = 1
+    FUNGAL_RISK = 2
+    CO2_STARVATION = 3
+    CO2_EXCESS = 4
+
 
 RANGE_DELTAS: dict[str, timedelta | None] = {
     "1h": timedelta(hours=1),
@@ -38,6 +50,7 @@ CSV_COLUMNS: tuple[str, ...] = (
     "online",
     "ip",
     "fw",
+    "label_name",
 )
 
 _TZ_PATTERN = re.compile(r"^([+-])(\d{1,2})(?::?(\d{2}))?$")
@@ -107,13 +120,48 @@ def _to_csv_bool(value: Any) -> str:
     return "1" if bool(value) else "0"
 
 
+def _to_csv_bool_tf(value: Any) -> str:
+    if value is None:
+        return ""
+    return "true" if bool(value) else "false"
+
+
 def _to_csv_val(value: Any) -> str:
     if value is None:
         return ""
     return str(value)
 
 
+def _normalize_label(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        iv = int(round(float(value)))
+        return int(TelemetryLabel(iv))
+    except (ValueError, TypeError):
+        return None
+
+
+def _label_name(label: int | None) -> str | None:
+    if label is None:
+        return None
+    try:
+        return TelemetryLabel(label).name
+    except ValueError:
+        return None
+
+
+def _resolve_anomaly(raw_anomaly: Any, label: int | None) -> bool | None:
+    flag = _to_bool(raw_anomaly)
+    if flag is not None:
+        return flag
+    if label is not None:
+        return label != TelemetryLabel.OPTIMAL
+    return None
+
+
 def _serialize_telemetry_row(row: sqlite3.Row) -> dict[str, Any]:
+    label = _normalize_label(row["label"])
     return {
         "id": row["id"],
         "received_at": row["received_at"],
@@ -121,8 +169,9 @@ def _serialize_telemetry_row(row: sqlite3.Row) -> dict[str, Any]:
         "seq": row["seq"],
         "uptime_s": row["uptime_s"],
         "rssi": row["rssi"],
-        "label": row["label"],
-        "anomaly": _to_bool(row["anomaly"]),
+        "label": label,
+        "label_name": _label_name(label),
+        "anomaly": _resolve_anomaly(row["anomaly"], label),
         "anomaly_event": _to_bool(row["anomaly_event"]),
         "co2_ppm": row["co2_ppm"],
         "temperature_c": row["temperature_c"],
@@ -135,12 +184,14 @@ def _serialize_telemetry_row(row: sqlite3.Row) -> dict[str, Any]:
 def _serialize_latest_telemetry(row: sqlite3.Row | None) -> dict[str, Any] | None:
     if row is None:
         return None
+    label = _normalize_label(row["label"])
     return {
         "seq": row["seq"],
         "uptime_s": row["uptime_s"],
         "rssi": row["rssi"],
-        "label": row["label"],
-        "anomaly": _to_bool(row["anomaly"]),
+        "label": label,
+        "label_name": _label_name(label),
+        "anomaly": _resolve_anomaly(row["anomaly"], label),
         "anomaly_event": _to_bool(row["anomaly_event"]),
         "co2_ppm": row["co2_ppm"],
         "temperature_c": row["temperature_c"],
@@ -356,9 +407,12 @@ def _build_station_summaries(
 
         has_alert = not online
         if tel_row is not None:
+            tel_label = _normalize_label(tel_row["label"])
+            tel_anomaly = _resolve_anomaly(tel_row["anomaly"], tel_label)
             if (
-                tel_row["anomaly"] == 1
+                tel_anomaly is True
                 or tel_row["anomaly_event"] == 1
+                or (tel_label is not None and tel_label != TelemetryLabel.OPTIMAL)
                 or tel_row["valid_co2"] == 0
                 or tel_row["valid_th"] == 0
             ):
@@ -727,6 +781,9 @@ def export_station_data(
 
         for row in rows:
             dt = parse_timestamp(row["received_at"]) or epoch_min
+            label = _normalize_label(row["label"])
+            label_name = _label_name(label)
+            anomaly = _resolve_anomaly(row["anomaly"], label)
             record = {
                 "received_at": format_timestamp_tz(row["received_at"], tz),
                 "kind": "telemetry",
@@ -734,8 +791,9 @@ def export_station_data(
                 "seq": row["seq"],
                 "uptime_s": row["uptime_s"],
                 "rssi": row["rssi"],
-                "label": row["label"],
-                "anomaly": _to_bool(row["anomaly"]),
+                "label": label,
+                "label_name": label_name,
+                "anomaly": anomaly,
                 "anomaly_event": _to_bool(row["anomaly_event"]),
                 "co2_ppm": row["co2_ppm"],
                 "temperature_c": row["temperature_c"],
@@ -774,6 +832,7 @@ def export_station_data(
                 "uptime_s": None,
                 "rssi": None,
                 "label": None,
+                "label_name": None,
                 "anomaly": None,
                 "anomaly_event": None,
                 "co2_ppm": None,
@@ -806,7 +865,7 @@ def export_station_data(
                 _to_csv_val(rec["uptime_s"]),
                 _to_csv_val(rec["rssi"]),
                 _to_csv_val(rec["label"]),
-                _to_csv_bool(rec["anomaly"]),
+                _to_csv_bool_tf(rec["anomaly"]),
                 _to_csv_bool(rec["anomaly_event"]),
                 _to_csv_val(rec["co2_ppm"]),
                 _to_csv_val(rec["temperature_c"]),
@@ -816,6 +875,7 @@ def export_station_data(
                 _to_csv_bool(rec["online"]),
                 _to_csv_val(rec["ip"]),
                 _to_csv_val(rec["fw"]),
+                _to_csv_val(rec.get("label_name")),
             ]
         )
     return ("csv", [{"csv": buf.getvalue()}])
@@ -839,7 +899,7 @@ def get_alerts(
     events: list[tuple[datetime, int, dict[str, Any]]] = []
 
     if "telemetry" in tables:
-        clauses = ["(anomaly = 1 OR anomaly_event = 1 OR valid_co2 = 0 OR valid_th = 0)"]
+        clauses = ["(anomaly = 1 OR anomaly_event = 1 OR CAST(ROUND(label) AS INTEGER) IN (1, 2, 3, 4) OR valid_co2 = 0 OR valid_th = 0)"]
         params: list[Any] = []
         if node_id:
             clauses.append("node_id = ?")
@@ -850,7 +910,7 @@ def get_alerts(
 
         rows = conn.execute(
             f"""
-            SELECT id, received_at, node_id, seq, rssi, anomaly, anomaly_event,
+            SELECT id, received_at, node_id, seq, rssi, label, anomaly, anomaly_event,
                    co2_ppm, temperature_c, humidity_rh, valid_co2, valid_th
             FROM telemetry
             WHERE {' AND '.join(clauses)}
@@ -862,15 +922,26 @@ def get_alerts(
 
         for row in rows:
             dt = parse_timestamp(row["received_at"]) or epoch_min
+            label = _normalize_label(row["label"])
+            label_name = _label_name(label)
+            anomaly = _resolve_anomaly(row["anomaly"], label)
             details = {
                 "seq": row["seq"],
                 "rssi": row["rssi"],
+                "label": label,
+                "label_name": label_name,
+                "anomaly": anomaly,
                 "co2_ppm": row["co2_ppm"],
                 "temperature_c": row["temperature_c"],
                 "humidity_rh": row["humidity_rh"],
             }
             row_id = int(row["id"])
-            if row["anomaly"] == 1:
+            if anomaly is True:
+                msg = (
+                    f"Anomaly detected: {label_name} (label {label})"
+                    if label is not None and label != TelemetryLabel.OPTIMAL
+                    else "Anomaly detected on sensor node"
+                )
                 events.append(
                     (
                         dt,
@@ -880,7 +951,7 @@ def get_alerts(
                             "node_id": row["node_id"],
                             "severity": "critical",
                             "code": "ANOMALY_ACTIVE",
-                            "message": "Anomaly detected on sensor node",
+                            "message": msg,
                             "received_at": row["received_at"],
                             "details": details,
                         },

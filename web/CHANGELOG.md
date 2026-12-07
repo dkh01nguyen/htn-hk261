@@ -2,6 +2,17 @@
 
 All notable changes to the `miotGarden` web dashboard (`web/`) are documented in this file.
 
+## [1.1.0] - 2026-12-07
+
+### Added
+- **TinyML 5-Class Anomaly Detection Integration (`OPTIMAL`..`CO2_EXCESS`):**
+  - Standardized `TelemetryLabel` (`0: OPTIMAL`, `1: STOMATAL_CLOSURE`, `2: FUNGAL_RISK`, `3: CO2_STARVATION`, `4: CO2_EXCESS`) and boolean `anomaly` handling across `web/backend/queries.py` (integer `label`, `label_name`, boolean `anomaly`, `label_name` CSV export column, and category details in `/api/alerts`).
+  - Added the `sys_tinyml_status` TinyML Anomaly Detection widget on `/home` showing per-station labels, `anomaly: true/false` status, and recent 5-class sample distribution.
+  - Added sortable `TinyML` classification column on `/station`, dedicated TinyML Anomaly Classification card on `/station/:id`, and localized category alert titles across the Alert Feed and Notification modal.
+
+### Changed
+- **About & Footer Attribution:** Updated copyright symbol to `2026 © HCMUT-CO3053-261-18` and added Cao Quang Don's GitHub link (`https://github.com/CQDdon`) on `/about`.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added

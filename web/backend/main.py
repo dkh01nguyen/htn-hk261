@@ -82,6 +82,7 @@ def create_app() -> FastAPI:
             "humidity_rh",
             "rssi",
             "record_count",
+            "label",
         ] = Query(default="node_id"),
         sort_dir: Literal["asc", "desc"] = Query(default="asc"),
     ) -> dict:

@@ -8,8 +8,9 @@ Repository for the **Smart Garden / miotGarden** embedded-system project. It con
 | --- | --- |
 | [`latex/`](latex/) | LaTeX report source and compiled report ([`main.pdf`](latex/main.pdf)). |
 | [`screen/`](screen/) | ESP32-3248S035R display node with LVGL 9 and TFT_eSPI. It receives telemetry over MQTT and renders charts, gauges, and alerts. |
-| [`leaf-esp32-s3/`](leaf-esp32-s3/) | ESP32-S3 sensor node using Arduino, FreeRTOS, Modbus RTU sensors, and MQTT telemetry. |
-| [`presentation/`](presentation/) | Project presentation slides. |
+| [`leaf-esp32-s3/`](leaf-esp32-s3/) | ESP32-S3 sensor node using Arduino, FreeRTOS, Modbus RTU sensors, TinyML 5-class inference, and MQTT telemetry. |
+| [`tinyml/`](tinyml/) | TinyML dataset builder, Keras training pipeline, TFLite models, and `gerbera_classifier` C++ wrapper. |
+| [`presentation/`](presentation/) | Project presentation slides and Vietnamese speaker script ([`script.md`](presentation/script.md)). |
 | [`web/`](web/) | Public read-only web dashboard (`https://miotgarden.hungthinhcloud.freeddns.org`) built with FastAPI (read-only SQLite WAL) and React 18 + Vite + ECharts. |
 
 Useful subsystem documentation:
@@ -50,7 +51,7 @@ Run the host checks with:
 bash leaf-esp32-s3/test/run_host_checks.sh
 ```
 
-The current firmware reads CO₂ and temperature/humidity sensors over Modbus RTU, maintains cached readings, and publishes telemetry/status through MQTT. Web provisioning, actuator control, MQTT commands, and an actual anomaly model are not part of the current implementation.
+The current firmware reads CO₂ and temperature/humidity sensors over Modbus RTU, maintains 5-minute rolling microclimate history (`GerberaHistory`), runs 5-class TinyML early-warning classification (`0: OPTIMAL` .. `4: CO2_EXCESS`), and publishes telemetry/status (`label`, `anomaly`, `anomaly_event`) through MQTT.
 
 ### Display node
 
