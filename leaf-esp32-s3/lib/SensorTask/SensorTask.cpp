@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <atomic>
 #include <ModbusMaster.h>
 #include <freertos/semphr.h>
 
@@ -73,7 +74,10 @@ float getCO2() { return getSensorReadings().co2; }
 float getTemperature() { return getSensorReadings().temperature; }
 float getHundity() { return getSensorReadings().humidity; }
 float getHumidity() { return getHundity(); }
-int getLabel() { return 0; }
+std::atomic<int> currentLabel{0};
+
+int getLabel() { return currentLabel.load(); }
+void setLabel(int label) { currentLabel.store(label); }
 
 bool beginSensors() {
   busMutex = xSemaphoreCreateMutex();

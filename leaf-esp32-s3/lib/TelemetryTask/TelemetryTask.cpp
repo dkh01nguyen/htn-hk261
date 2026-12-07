@@ -12,13 +12,17 @@
 #include "esp_timer.h"
 #include "mqtt_client.h"
 #include "AnomalyState.h"
+#include "GerberaHistory.h"
 #include "SensorTask.h"
 #include "TelemetrySchedule.h"
 #include "TelemetryTask.h"
+#include "gerbera_classifier.hpp"
 
 namespace {
 portMUX_TYPE anomalyMux = portMUX_INITIALIZER_UNLOCKED;
 AnomalyState anomaly;
+GerberaClassifier gerberaClassifier;
+GerberaHistory gerberaHistory;
 TaskHandle_t telemetryHandle = nullptr;
 std::atomic<bool> mqttConnected{false};
 std::atomic<bool> statusPending{false};
@@ -143,6 +147,37 @@ esp_mqtt_client_handle_t startMqtt(const char* clientId, const char* statusTopic
   }
   return client;
 }
+void runMlInferenceStep(uint32_t now, bool mlReady) {
+  const SensorReadings sample = getSensorReadings();
+  const uint32_t freshnessLimit = MIOT_SENSOR_POLL_MS * 2 + MIOT_MODBUS_TIMEOUT_MS * 2;
+  const bool co2Valid = sample.co2Valid
+      && isSensorReadingFresh(sample.co2SampledAtMs, now, freshnessLimit);
+  const bool thValid = sample.thValid
+      && isSensorReadingFresh(sample.thSampledAtMs, now, freshnessLimit);
+  if (!co2Valid || !thValid
+      || !std::isfinite(sample.co2)
+      || !std::isfinite(sample.temperature)
+      || !std::isfinite(sample.humidity)) {
+    return;
+  }
+
+  gerberaHistory.record(now, sample.co2, sample.temperature, sample.humidity);
+  if (!mlReady) {
+    return;
+  }
+
+  float co2Diff = 0.0f;
+  float tempDiff = 0.0f;
+  float rhDiff = 0.0f;
+  gerberaHistory.computeDiffs(
+      now, sample.co2, sample.temperature, sample.humidity, co2Diff, tempDiff, rhDiff);
+
+  const bool daytime = isDaytimeUtc(time(nullptr));
+  const auto pred = gerberaClassifier.predict(
+      sample.co2, sample.temperature, sample.humidity, co2Diff, tempDiff, rhDiff, daytime);
+  setLabel(static_cast<int>(pred.alert_code));
+  setAnomaly(pred.alert_code != GERBERA_ALERT_OPTIMAL);
+}
 }  // namespace
 
 void setAnomaly(bool detected) {
@@ -193,10 +228,16 @@ void telemetryTask(void*) {
   uint32_t handledGeneration = 0;
   uint32_t seq = 0;
   bool clockStarted = false;
+  const bool mlReady = gerberaClassifier.begin();
+  uint32_t lastMlRun = millis() - MIOT_SENSOR_POLL_MS;
   bool periodicPending = true;  // Also send a first snapshot after connection.
   TelemetrySchedule schedule(millis(), MIOT_TELEMETRY_INTERVAL_MS);
   for (;;) {
     const uint32_t now = millis();
+    if (now - lastMlRun >= MIOT_SENSOR_POLL_MS) {
+      lastMlRun = now;
+      runMlInferenceStep(now, mlReady);
+    }
     if (schedule.periodicDue(now)) {
       periodicPending = true;
     }
