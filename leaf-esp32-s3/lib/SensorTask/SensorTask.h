@@ -24,7 +24,8 @@ float getCO2();
 float getTemperature();
 float getHundity();
 float getHumidity();
-int getLabel();  // Mock until a real model is installed; always returns 0.
+int getLabel();
+void setLabel(int label);
 bool beginSensors();
 void pollCo2Sensor();
 void pollTemperatureHumiditySensor();

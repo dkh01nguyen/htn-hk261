@@ -1,0 +1,38 @@
+=== HUONG DAN CAU HINH CHUAN HOA VA SU DUNG TINYML TREN ESP32-S3 (EXPANDED WEIGHTS) ===
+
+// Ket qua huan luyen: Train Acc = 93.95%, Test Acc = 93.29%, Gap = 0.66%
+
+1. 8 Tham so Chuan hoa StandardScaler:
+const float co2_mean = 491.232596f;
+const float co2_std  = 340.880070f;
+const float temp_mean = 24.581029f;
+const float temp_std  = 4.996086f;
+const float rh_mean = 87.817583f;
+const float rh_std  = 14.967506f;
+const float vpd_mean = 0.511971f;
+const float vpd_std  = 0.814904f;
+const float co2_diff_mean = 1.032394f;
+const float co2_diff_std  = 110.315316f;
+const float temp_diff_mean = 0.004913f;
+const float temp_diff_std  = 0.431053f;
+const float rh_diff_mean = -0.015477f;
+const float rh_diff_std  = 1.758805f;
+const float is_daytime_mean = 0.541086f;
+const float is_daytime_std  = 0.498309f;
+
+2. Cong thuc chuan hoa 8 dau vao truoc khi Invoke():
+input->data.f[0] = (co2_ppm         - co2_mean)         / co2_std;
+input->data.f[1] = (temp_c          - temp_mean)        / temp_std;
+input->data.f[2] = (rh_pct          - rh_mean)          / rh_std;
+input->data.f[3] = (vpd_kpa         - vpd_mean)         / vpd_std;
+input->data.f[4] = (co2_diff_5m     - co2_diff_mean)    / co2_diff_std;
+input->data.f[5] = (temp_diff_5m    - temp_diff_mean)   / temp_diff_std;
+input->data.f[6] = (rh_diff_5m      - rh_diff_mean)     / rh_diff_std;
+input->data.f[7] = ((is_daytime?1.0f:0.0f) - is_daytime_mean) / is_daytime_std;
+
+3. Bang tra ma 5 nhan canh bao sinh ly:
+Index 0 => OPTIMAL (Vi khi hau va CO2 an toan)
+Index 1 => STOMATAL_CLOSURE (Soc nhiet/kho: T > 30C hoac VPD > 1.6 kPa)
+Index 2 => FUNGAL_RISK (Am cao/nam moc: RH > 88% hoac VPD < 0.4 kPa)
+Index 3 => CO2_STARVATION (Ban ngay thieu CO2: Ngay, VPD <= 1.6, CO2 < 350 ppm)
+Index 4 => CO2_EXCESS (Du thua CO2: Ngay > 1500 ppm hoac Dem > 800 ppm)

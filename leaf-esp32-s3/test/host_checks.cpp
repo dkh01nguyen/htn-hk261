@@ -2,6 +2,7 @@
 #include "../lib/SensorTask/SensorTask.h"
 #include "../lib/TelemetryTask/TelemetrySchedule.h"
 #include "../lib/TelemetryTask/AnomalyState.h"
+#include "../lib/GerberaTinyML/GerberaHistory.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -59,5 +60,21 @@ int main() {
     assert(!anomaly.pendingAfter(handled));
     assert(!anomaly.set(false));
     assert(anomaly.set(true) && anomaly.pendingAfter(handled));
+
+    GerberaHistory history;
+    float dCo2 = 0, dTemp = 0, dRh = 0;
+    assert(!history.computeDiffs(1000, 400.0f, 25.0f, 60.0f, dCo2, dTemp, dRh));
+    history.record(1000, 400.0f, 25.0f, 60.0f);
+    history.record(5000, 410.0f, 26.0f, 62.0f); // Ignored (< 10s step)
+    history.record(12000, 420.0f, 26.0f, 62.0f);
+    assert(history.computeDiffs(12000, 420.0f, 26.0f, 62.0f, dCo2, dTemp, dRh));
+    assert(std::fabs(dCo2 - 20.0f) < 0.001f); // Falls back to oldest before 5m
+    history.record(301000, 450.0f, 27.0f, 65.0f);
+    assert(history.computeDiffs(312000, 500.0f, 28.0f, 70.0f, dCo2, dTemp, dRh));
+    assert(std::fabs(dCo2 - 80.0f) < 0.001f); // Uses sample at t=12000 (age 300s)
+    assert(isDaytimeUtc(0)); // Unsynced SNTP defaults to daytime
+    assert(isDaytimeUtc(1704067200)); // 00:00 UTC == 07:00 UTC+7 -> daytime
+    assert(!isDaytimeUtc(1704110400)); // 12:00 UTC == 19:00 UTC+7 -> nighttime
+
     std::puts("Host checks passed: sensor decoding/ranges, periodic deadlines, wraparound and anomaly latching.");
 }

@@ -12,6 +12,8 @@ import {
   resetWidgets,
   saveWidgets,
 } from "../components/widgets/WidgetRegistry";
+import { SystemStatusWidget } from "../components/widgets/SystemStatusWidget";
+import { getTinyMlStatus, TelemetryLabel } from "../utils/tinyml";
 import {
   DEFAULT_PREFS,
   DEFAULT_THRESHOLDS,
@@ -380,7 +382,7 @@ describe("Pages, Context, and Widgets", () => {
 
       expect(screen.getByText("CO3053 · 261")).toBeInTheDocument();
       expect(screen.getByText("CO3053 — Semester 261")).toBeInTheDocument();
-      expect(screen.getByText("2026 (c) HCMUT-CO3053-261-18")).toBeInTheDocument();
+      expect(screen.getByText("2026 © HCMUT-CO3053-261-18")).toBeInTheDocument();
       expect(screen.getByText("MIT License")).toBeInTheDocument();
 
       const professor = screen.getByText("Mr. Nguyen Hoa Hung");
@@ -408,10 +410,145 @@ describe("Pages, Context, and Widgets", () => {
       expect(screen.getByText("Student ID: 2310752")).toBeInTheDocument();
       const donCard = donName.closest("li");
       expect(donCard).not.toBeNull();
-      expect(within(donCard!).queryByRole("link")).toBeNull();
+      const donLink = within(donCard!).getByRole("link", {
+        name: "https://github.com/CQDdon",
+      });
+      expect(donLink).toHaveAttribute("href", "https://github.com/CQDdon");
 
       expect(screen.getByText("Nguyen Hung Thinh")).toBeInTheDocument();
       expect(screen.getByText("Student ID: 2313287")).toBeInTheDocument();
+    });
+  });
+
+  describe("TinyML Anomaly Status", () => {
+    it("normalizes all 5 TelemetryLabel enum classes and boolean anomaly flags", () => {
+      const optimal = getTinyMlStatus({ label: 0, anomaly: false });
+      expect(optimal.label).toBe(TelemetryLabel.OPTIMAL);
+      expect(optimal.labelName).toBe("OPTIMAL");
+      expect(optimal.anomaly).toBe(false);
+
+      const stomatal = getTinyMlStatus({ label: 1, anomaly: null });
+      expect(stomatal.label).toBe(TelemetryLabel.STOMATAL_CLOSURE);
+      expect(stomatal.labelName).toBe("STOMATAL_CLOSURE");
+      expect(stomatal.anomaly).toBe(true);
+
+      const co2Excess = getTinyMlStatus({ label: 4, anomaly: true });
+      expect(co2Excess.label).toBe(TelemetryLabel.CO2_EXCESS);
+      expect(co2Excess.labelName).toBe("CO2_EXCESS");
+      expect(co2Excess.tone).toBe("danger");
+    });
+
+    it("renders sys_tinyml_status widget with numeric labels, enum badges, and anomaly booleans", () => {
+      const overview: OverviewResponse = {
+        summary: {
+          total_stations: 2,
+          online_stations: 2,
+          offline_stations: 0,
+          total_records: 20,
+          active_anomalies: 1,
+          latest_received_at: "2026-12-07T16:00:00Z",
+        },
+        stations: [
+          {
+            node_id: "slave-c99c",
+            online: true,
+            ip: "192.168.1.50",
+            fw: "1.0.0",
+            last_seen_at: "2026-12-07T16:00:00Z",
+            record_count: 10,
+            has_alert: false,
+            latest: {
+              received_at: "2026-12-07T16:00:00Z",
+              seq: 10,
+              uptime_s: 300,
+              rssi: -52,
+              label: 0,
+              label_name: "OPTIMAL",
+              anomaly: false,
+              anomaly_event: false,
+              co2_ppm: 540,
+              temperature_c: 26.2,
+              humidity_rh: 62.0,
+              valid_co2: true,
+              valid_th: true,
+            },
+          },
+          {
+            node_id: "slave-d88d",
+            online: true,
+            ip: "192.168.1.51",
+            fw: "1.0.0",
+            last_seen_at: "2026-12-07T16:00:00Z",
+            record_count: 10,
+            has_alert: true,
+            latest: {
+              received_at: "2026-12-07T16:00:00Z",
+              seq: 11,
+              uptime_s: 330,
+              rssi: -58,
+              label: 2,
+              label_name: "FUNGAL_RISK",
+              anomaly: true,
+              anomaly_event: true,
+              co2_ppm: 610,
+              temperature_c: 25.4,
+              humidity_rh: 93.0,
+              valid_co2: true,
+              valid_th: true,
+            },
+          },
+        ],
+        recent_telemetry: [
+          {
+            received_at: "2026-12-07T16:00:00Z",
+            node_id: "slave-c99c",
+            seq: 10,
+            uptime_s: 300,
+            rssi: -52,
+            label: 0,
+            label_name: "OPTIMAL",
+            anomaly: false,
+            anomaly_event: false,
+            co2_ppm: 540,
+            temperature_c: 26.2,
+            humidity_rh: 62.0,
+            valid_co2: true,
+            valid_th: true,
+          },
+          {
+            received_at: "2026-12-07T16:00:00Z",
+            node_id: "slave-d88d",
+            seq: 11,
+            uptime_s: 330,
+            rssi: -58,
+            label: 2,
+            label_name: "FUNGAL_RISK",
+            anomaly: true,
+            anomaly_event: true,
+            co2_ppm: 610,
+            temperature_c: 25.4,
+            humidity_rh: 93.0,
+            valid_co2: true,
+            valid_th: true,
+          },
+        ],
+        recent_alerts: [],
+      };
+
+      const tinymlWidget = DEFAULT_WIDGETS.find((w) => w.type === "sys_tinyml_status")!;
+      render(
+        <PrefsProvider>
+          <MemoryRouter>
+            <SystemStatusWidget widget={tinymlWidget} overview={overview} />
+          </MemoryRouter>
+        </PrefsProvider>,
+      );
+
+      expect(screen.getByText("#0 · OPTIMAL")).toBeInTheDocument();
+      expect(screen.getByText("#2 · FUNGAL_RISK")).toBeInTheDocument();
+      expect(screen.getByText("Anomaly: false")).toBeInTheDocument();
+      expect(screen.getByText("Anomaly: true")).toBeInTheDocument();
+      expect(screen.getByText("High Humid / Fungal Risk")).toBeInTheDocument();
     });
   });
 

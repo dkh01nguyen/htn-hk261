@@ -28,6 +28,7 @@ const TEAM_MEMBERS: ReadonlyArray<TeamMember> = [
   {
     name: "Cao Quang Don",
     studentId: "2310752",
+    website: "https://github.com/CQDdon",
   },
   {
     name: "Nguyen Hung Thinh",
@@ -131,7 +132,7 @@ export function AboutPage() {
               {t("about.copyright")}
             </dt>
             <dd className="tabular" style={{ margin: "0.2rem 0 0", fontWeight: 600 }}>
-              2026 (c) HCMUT-CO3053-261-18
+              2026 © HCMUT-CO3053-261-18
             </dd>
           </div>
 

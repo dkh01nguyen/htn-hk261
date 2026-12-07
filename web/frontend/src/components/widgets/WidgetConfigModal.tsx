@@ -23,7 +23,8 @@ function supportsStationSelector(type: WidgetType): boolean {
     type === "kpi_temp" ||
     type === "kpi_humidity" ||
     type === "kpi_rssi" ||
-    type === "chart_timeseries"
+    type === "chart_timeseries" ||
+    type === "sys_tinyml_status"
   );
 }
 

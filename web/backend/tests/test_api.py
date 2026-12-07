@@ -417,10 +417,13 @@ def test_station_status_and_exports(seeded_client: TestClient) -> None:
         "online",
         "ip",
         "fw",
+        "label_name",
     ]
     # 4 telemetry rows + 1 status row
     assert len(reader) == 6
     assert any(row[1] == "status" and row[14] == "1" for row in reader[1:])
+    telemetry_rows_csv = [row for row in reader[1:] if row[1] == "telemetry"]
+    assert all(row[7] == "false" and row[17] == "OPTIMAL" for row in telemetry_rows_csv)
     assert all(row[0].endswith("+07:00") for row in reader[1:])
 
     # JSON export without status
@@ -436,6 +439,8 @@ def test_station_status_and_exports(seeded_client: TestClient) -> None:
     records = json.loads(json_res.text)
     assert len(records) == 3
     assert all(r["kind"] == "telemetry" for r in records)
+    assert all(isinstance(r["label"], int) and r["label_name"] == "OPTIMAL" for r in records)
+    assert all(r["anomaly"] is False for r in records)
     assert all(r["received_at"].endswith("+07:00") for r in records)
 
 
@@ -581,3 +586,75 @@ def test_unix_epoch_timestamps_collector_schema(
     csv_res = client.get("/api/stations/slave-c99c/export", params={"format": "csv", "range": "24h"})
     assert csv_res.status_code == 200
     assert "slave-c99c" in csv_res.text
+
+
+def test_tinyml_label_enum_and_anomaly_derivation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "tinyml.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute(
+        """
+        CREATE TABLE telemetry (
+            id INTEGER PRIMARY KEY,
+            received_at REAL NOT NULL,
+            node_id TEXT NOT NULL,
+            seq INTEGER, uptime_s REAL, rssi REAL, label REAL,
+            anomaly INTEGER, anomaly_event INTEGER,
+            co2_ppm REAL, temperature_c REAL, humidity_rh REAL,
+            valid_co2 INTEGER, valid_th INTEGER,
+            raw TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE status (
+            id INTEGER PRIMARY KEY,
+            received_at REAL NOT NULL,
+            node_id TEXT NOT NULL,
+            online INTEGER, ip TEXT, fw TEXT, retained INTEGER,
+            raw TEXT NOT NULL
+        )
+        """
+    )
+    now_ts = datetime.now(timezone.utc).timestamp()
+    rows = [
+        (now_ts - 40, "node-0", 1, 30.0, -50.0, 0.0, None, 0, 500.0, 24.0, 60.0, 1, 1, "{}"),
+        (now_ts - 30, "node-1", 1, 30.0, -52.0, 1.0, 1, 1, 600.0, 32.0, 55.0, 1, 1, "{}"),
+        (now_ts - 20, "node-2", 1, 30.0, -54.0, 2.0, None, 0, 620.0, 25.0, 92.0, 1, 1, "{}"),
+        (now_ts - 10, "node-3", 1, 30.0, -56.0, 3.0, None, 0, 310.0, 25.0, 60.0, 1, 1, "{}"),
+        (now_ts - 5, "node-4", 1, 30.0, -58.0, 4.0, None, 0, 1800.0, 25.0, 60.0, 1, 1, "{}"),
+    ]
+    conn.executemany(
+        """INSERT INTO telemetry(received_at,node_id,seq,uptime_s,rssi,label,anomaly,anomaly_event,
+           co2_ppm,temperature_c,humidity_rh,valid_co2,valid_th,raw)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        rows,
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv("DB_PATH", str(db_path))
+    monkeypatch.setenv("FRONTEND_DIST", str(tmp_path / "no_dist"))
+    client = TestClient(create_app())
+
+    ov = client.get("/api/overview").json()
+    assert ov["summary"]["active_anomalies"] == 4
+
+    stations = client.get("/api/stations", params={"sort_by": "label", "sort_dir": "desc"}).json()["items"]
+    assert [(st["latest"]["label"], st["latest"]["label_name"], st["latest"]["anomaly"]) for st in stations] == [
+        (4, "CO2_EXCESS", True),
+        (3, "CO2_STARVATION", True),
+        (2, "FUNGAL_RISK", True),
+        (1, "STOMATAL_CLOSURE", True),
+        (0, "OPTIMAL", False),
+    ]
+
+    alerts = client.get("/api/alerts", params={"range": "24h"}).json()["items"]
+    alert_labels = {a["details"]["label_name"] for a in alerts}
+    assert {"STOMATAL_CLOSURE", "FUNGAL_RISK", "CO2_STARVATION", "CO2_EXCESS"} <= alert_labels
+    node4_csv = client.get("/api/stations/node-4/export", params={"format": "csv"}).text
+    assert ",4,true," in node4_csv
+    assert ",CO2_EXCESS" in node4_csv

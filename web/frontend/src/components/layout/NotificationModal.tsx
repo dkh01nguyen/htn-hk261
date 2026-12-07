@@ -4,7 +4,7 @@ import { ArrowRight, BellSlash, CheckCircle } from "@phosphor-icons/react";
 import { Modal } from "../ui/Modal";
 import { useAlertsQuery, useOverviewQuery } from "../../api/queries";
 import { usePrefs } from "../../context/PrefsContext";
-import { formatTimestamp, mergeAlerts } from "../../utils/alerts";
+import { formatAlertTitle, formatTimestamp, mergeAlerts } from "../../utils/alerts";
 import { AlertBanner } from "../ui/AlertBanner";
 import { SkeletonLine } from "../ui/Skeleton";
 
@@ -55,11 +55,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
         ) : (
           <ul className="notif-list">
             {mergedAlerts.map((alert) => {
-              const translatedCode = t(`notifications.codes.${alert.code}`);
-              const label =
-                translatedCode !== `notifications.codes.${alert.code}`
-                  ? translatedCode
-                  : alert.message;
+              const label = formatAlertTitle(alert, t);
               return (
                 <li key={alert.id} className="notif-item">
                   <div className="notif-item__top">

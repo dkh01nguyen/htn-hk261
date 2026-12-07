@@ -3,7 +3,7 @@
 Public, read-only web dashboard for monitoring greenhouse environmental telemetry across `miotGarden` ESP32-S3 sensor nodes.
 
 - **Production URL:** https://miotgarden.hungthinhcloud.freeddns.org
-- **Course / Group:** HCMUT `CO3053` (Semester `261`) — `2026 (c) HCMUT-CO3053-261-18`
+- **Course / Group:** HCMUT `CO3053` (Semester `261`) — `2026 © HCMUT-CO3053-261-18`
 - **License:** MIT License
 
 ## Overview & Features

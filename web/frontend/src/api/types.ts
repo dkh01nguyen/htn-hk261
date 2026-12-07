@@ -2,6 +2,13 @@ export type TimeRangeKey = "1h" | "6h" | "24h" | "7d" | "30d" | "all";
 
 export type StationStatusFilter = "all" | "online" | "offline" | "alert";
 
+export type TelemetryLabelName =
+  | "OPTIMAL"
+  | "STOMATAL_CLOSURE"
+  | "FUNGAL_RISK"
+  | "CO2_STARVATION"
+  | "CO2_EXCESS";
+
 export type StationSortField =
   | "node_id"
   | "last_seen_at"
@@ -9,7 +16,8 @@ export type StationSortField =
   | "temperature_c"
   | "humidity_rh"
   | "rssi"
-  | "record_count";
+  | "record_count"
+  | "label";
 
 export type SortDirection = "asc" | "desc";
 
@@ -31,6 +39,7 @@ export interface TelemetryPoint {
   uptime_s: number | null;
   rssi: number | null;
   label: number | null;
+  label_name?: TelemetryLabelName | null;
   anomaly: boolean | null;
   anomaly_event: boolean | null;
   co2_ppm: number | null;
