@@ -10,7 +10,7 @@
   "total_train_samples": 31945,
   "total_test_samples": 13692,
   "total_full_samples": 45637,
-  "flash_size_bytes_fp32": 43168,
+  "flash_size_bytes_fp32": 152028,
   "flash_size_bytes_int8": 43080,
   "estimated_tensor_arena_bytes": 32768,
   "estimated_inference_ms_esp32s3": 8.2,
