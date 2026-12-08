@@ -1,0 +1,55 @@
+\subsection{Biên bản họp lần 1: Chốt đề tài và phần cứng}
+\label{sec:meeting1}
+\begin{center}
+    {\large \textbf{BIÊN BẢN HỌP NHÓM -- LẦN 1}}
+\end{center}
+{\small
+\noindent\begin{tabularx}{\textwidth}{|>{\bfseries}p{3.5cm}|X|}
+    \hline
+    Thời gian & \textcolor{red}{[hh:mm, dd/mm/2026]} \\
+    \hline
+    Hình thức & Trực tiếp tại Trường Đại học Bách Khoa -- ĐHQG-HCM \\
+    \hline
+    Chủ trì & Dương Khôi Nguyên \\
+    \hline
+    Thư ký & Nguyễn Hưng Thịnh \\
+    \hline
+    Thành phần & Có mặt 4/4: Dương Khôi Nguyên, Nguyễn Thái Hoàng, Nguyễn Hưng Thịnh, Cao Quang Đôn \\
+    \hline
+\end{tabularx}
+}
+
+\noindent\textbf{1. Nội dung cuộc họp}
+\begin{itemize}[label=-]
+    \item Thống nhất đề tài \textbf{Hệ thống giám sát vườn}, theo dõi nồng độ $CO_2$, nhiệt độ và độ ẩm môi trường.
+    \vspace{-10pt}
+    \item Thống nhất phần cứng: vi điều khiển ESP32-S3 cho node cảm biến, cảm biến $CO_2$ và nhiệt ẩm giao tiếp RS485 Modbus RTU, bo mạch ESP32-CYD làm màn hình hiển thị, nguồn \SI{12}{\volt} kèm mạch hạ áp.
+    \vspace{-10pt}
+    \item Thống nhất sử dụng giao thức MQTT để truyền dữ liệu giữa các node thông qua MQTT Broker.
+\end{itemize}
+
+\noindent\textbf{2. Kết luận và phân công}
+
+{\small
+\noindent\begin{tabularx}{\textwidth}{|p{4.5cm}|X|}
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Thành viên}} & \multicolumn{1}{c|}{\textbf{Công việc}} \\
+    \hline
+    Dương Khôi Nguyên & Tìm hiểu bo mạch ESP32-CYD và thư viện LVGL \\
+    \hline
+    Nguyễn Thái Hoàng & Tìm hiểu cảm biến, chuẩn bị phần cứng node cảm biến \\
+    \hline
+    Nguyễn Hưng Thịnh & Tìm hiểu và triển khai MQTT Broker \\
+    \hline
+    Cao Quang Đôn & Tìm hiểu TinyML, thu thập dữ liệu huấn luyện \\
+    \hline
+\end{tabularx}
+}
+
+\vspace{0.5cm}
+\noindent
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+    \textbf{Chủ trì} & \textbf{Thư ký} \\
+    \textit{(Đã ký)} & \textit{(Đã ký)} \\
+    Dương Khôi Nguyên & Nguyễn Hưng Thịnh \\
+\end{tabularx}
