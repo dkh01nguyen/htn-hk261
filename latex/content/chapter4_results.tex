@@ -37,7 +37,7 @@ Mô hình mạng nơ-ron phân loại vi khí hậu và phát hiện bất thư�
 
 Thời gian suy luận chỉ mất $[\dots]\,\si{\milli\second}$ cho mỗi chu kỳ hoàn toàn không ảnh hưởng đến các tác vụ thời gian thực khác trong FreeRTOS.
 
-\subsection{Đánh giá hiệu năng truyền thông không dây MQTT qua Cloud Broker}
+\subsection{Đánh giá hiệu năng truyền thông}
 Để kiểm tra độ tin cậy của giao thức MQTT qua mạng Wi-Fi và máy chủ môi giới đám mây, nhóm thực hiện đo đạc độ trễ phản hồi vòng tròn (Round-Trip Time - RTT) từ Sensor Node phát lên Broker và trạm CYD nhận được thông báo tại các điều kiện cự ly vật lý khác nhau.
 
 Bảng~\ref{tab:mqtt_performance} thể hiện kết quả kiểm tra với $[\dots]$ gói tin telemetry phát liên tục ở mức QoS 0 và QoS 1.
@@ -70,7 +70,7 @@ Nhờ cơ chế truyền dẫn qua giao thức TCP/IP của MQTT, tỉ lệ mấ
 \subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng}
 Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R đạt được các chỉ số vận hành mượt mà và trực quan:
 \begin{itemize}[label=-]
-    \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ $[\dots]$ FPS đến $[\dots]$ FPS. Đồ thị nhiệt độ $[\dots]$ giây và các đồng hồ đo độ ẩm, $CO_2$ dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình nhờ cơ chế Partial Double Buffering qua DMA SPI.
+    \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ $[\dots]$ FPS đến $[\dots]$ FPS. Đồ thị nhiệt độ $[\dots]$ giây và các đồng hồ đo độ ẩm, $CO_2$ dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình.
     \vspace{-10pt}
     \item \textbf{Mức độ chiếm dụng bộ nhớ trên CYD}:
     \begin{itemize}[label=-]
@@ -81,13 +81,4 @@ Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R 
     \end{itemize}
     \vspace{-10pt}
     \item \textbf{Đồng bộ màn hình Cloud Web Dashboard}: Dữ liệu vi khí hậu và nhật ký sự cố được hiển thị đồng thời trên Cloud Web Dashboard với độ trễ trễ mạng so với màn hình cục bộ CYD dưới $[\dots]\,\si{\milli\second}$.
-\end{itemize}
-
-\subsection{Kiểm thử kịch bản cảnh báo nguy hiểm}
-Hệ thống được kích hoạt thử nghiệm trong các tình huống lỗi giả lập nhằm thẩm định cơ chế phản xạ cảnh báo thông minh:
-\begin{itemize}[label=-]
-    \item \textbf{Kịch bản nồng độ $CO_2$ tăng vọt (High $CO_2$ Hazard)}: Giả lập khí thở trực tiếp làm nồng độ $CO_2$ tăng nhanh từ $[\dots]$ ppm lên trên $[\dots]$ ppm. Mô hình TinyML phát hiện đạo hàm $dCO_2/dt > [\dots]\,\text{ppm/s}$, kích hoạt sự kiện cảnh báo trong vòng $[\dots]\,\si{\milli\second}$ (nhanh hơn $[\dots]\,\si{\second}$ so với cơ chế ngưỡng cứng cố định). Trạm CYD lập tức chuyển đồng hồ $CO_2$ sang màu đỏ, bật còi buzzer và đẩy thông điệp cảnh báo lên topic \texttt{miotGarden/slave-a1b2/alerts}.
-    \vspace{-10pt}
-    \item \textbf{Kịch bản sốc nhiệt vi khí hậu (Heat Stress)}: Giả lập môi trường nhiệt độ tăng cao vượt $[\dots]\,\si{\degreeCelsius}$ trong khi độ ẩm không khí giảm dưới $[\dots]\,\si{\percent}$. Mô hình phân loại kích hoạt cảnh báo nguy cơ héo lá non, lưu ngay lập tức một sự kiện mới vào khung 5 cảnh báo gần nhất trên màn hình hiển thị.
-    \vspace{-10pt}
 \end{itemize}
