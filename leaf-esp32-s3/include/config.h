@@ -7,7 +7,7 @@
 // Verified against the ES-CO2-01 connected to this node.
 #define MIOT_CO2_REGISTER 0x0001
 #define MIOT_SENSOR_POLL_MS 2000
-#define MIOT_TELEMETRY_INTERVAL_MS 30000
+#define MIOT_TELEMETRY_INTERVAL_MS 5000
 // ModbusMaster 2.0.1 has a fixed private response timeout; this mirrors it for freshness checks.
 // Changing this value does not reconfigure the library timeout.
 #define MIOT_MODBUS_TIMEOUT_MS 2000

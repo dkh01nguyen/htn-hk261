@@ -175,12 +175,11 @@ def train_and_export():
     model.save(h5_path)
     print(f"-> Đã lưu Keras model: {h5_path}")
 
-    # 6. Export TensorFlow Lite (Float32 / Default Quantization)
+    # 6. Export TensorFlow Lite (Pure Float32 for TFLite Micro compatibility — no hybrid int8 weights)
     print("\n" + "="*65)
     print("BƯỚC 5: XUẤT FILE TFLITE & C ARRAY CHO ESP32")
     print("="*65)
     converter = tf.lite.TFLiteConverter.from_keras_model(model)
-    converter.optimizations = [tf.lite.Optimize.DEFAULT]
     tflite_model = converter.convert()
 
     tflite_path = os.path.join(base_dir, "gerbera_tinyml_model.tflite")
