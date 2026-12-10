@@ -1,41 +1,43 @@
 \section{Kết quả thực nghiệm và đánh giá hiệu năng}
 \label{sec:chapter4_results}
 \subsection{Đánh giá hiệu năng mô hình học máy nhúng TinyML trên ESP32-S3}
-Mô hình mạng nơ-ron phân loại vi khí hậu và phát hiện bất thường được lượng tử hóa số nguyên INT8 và biên dịch bằng TensorFlow Lite for Microcontrollers (TFLM). Hiệu năng thực thi trên nhân vi xử lý ESP32-S3 (xung nhịp $[\dots]\,\si{\mega\hertz}$) được tổng hợp trong Bảng~\ref{tab:tinyml_performance}.
+Mô hình MLP dự báo sớm trạng thái vi khí hậu được chuyển đổi sang định dạng TensorFlow Lite và thực thi bằng TensorFlow Lite for Microcontrollers (TFLM) trên nhân vi xử lý ESP32-S3 (xung nhịp \SI{240}{\mega\hertz}). Các chỉ số của bản FP32 đang nhúng trong firmware và bản lượng tử hóa INT8 tham khảo được tổng hợp trong Bảng~\ref{tab:tinyml_performance}.
 
 \begin{table}[htbp]
     \centering
     \caption{Chỉ số hiệu năng mô hình TinyML trên vi điều khiển ESP32-S3}
     \label{tab:tinyml_performance}
     \begin{adjustbox}{width=0.95\textwidth,center=\textwidth}
-    \begin{tabular}{|l|c|c|c|}
+    \begin{tabular}{|l|c|c|}
         \hline
-        \textbf{Thông số kỹ thuật} & \textbf{Mô hình gốc (FP32)} & \textbf{Sau lượng tử hóa (INT8)} & \textbf{Tối ưu hóa phần cứng} \\
+        \textbf{Thông số kỹ thuật} & \textbf{Bản FP32 (đang nhúng)} & \textbf{Bản INT8 (tham khảo)} \\
         \hline
-        Dung lượng bộ nhớ Flash & $[\dots]$ kB & $[\dots]$ kB & Giảm $[\dots]$\% dung lượng \\
+        Số lượng tham số & $\approx 38.000$ & $\approx 38.000$ \\
         \hline
-        Vùng nhớ Tensor Arena RAM & $[\dots]$ kB & $[\dots]$ kB & Tiết kiệm $[\dots]$\% SRAM \\
+        Dung lượng bộ nhớ Flash & \SI{148.46}{\kilo\byte} (152.028 byte) & \SI{42.07}{\kilo\byte} (43.080 byte), giảm $\approx 71.7\%$ \\
         \hline
-        Thời gian suy luận (Inference Latency) & $[\dots]$ ms & $[\dots]$ ms & Nhanh hơn $[\dots]$ lần nhờ ESP-NN \\
+        Vùng nhớ Tensor Arena RAM & \SI{32}{\kilo\byte} & Chưa đo \\
         \hline
-        Độ chính xác phân loại tổng thể & $[\dots]$\% & $[\dots]$\% & Suy giảm độ chính xác chỉ $[\dots]$\% \\
+        Thời gian suy luận (Inference Latency) & $\approx \SI{8.2}{\milli\second}$ (ước tính) & Chưa đo \\
+        \hline
+        Độ chính xác trên tập huấn luyện & 93.95\% & Chưa đo \\
+        \hline
+        Độ chính xác trên tập kiểm thử & 93.29\% & Chưa đo \\
         \hline
     \end{tabular}
     \end{adjustbox}
 \end{table}
 
-Đánh giá trên tập dữ liệu kiểm thử thực nghiệm gồm $[\dots]$ mẫu môi trường đa dạng cho thấy:
+Đánh giá bản FP32 trên tập dữ liệu kiểm thử gồm 13.692 mẫu (30\% của 45.637 mẫu) cho thấy:
 \begin{itemize}[label=-]
-    \item Lớp vi khí hậu bình thường (Optimal): Đạt F1-score là $[\dots]$.
+    \item Tập kiểm thử (Test): Độ chính xác 93.29\% với giá trị mất mát 0.1741.
     \vspace{-10pt}
-    \item Lớp cảnh báo sốc nhiệt (Heat Stress): Đạt F1-score là $[\dots]$.
+    \item Tập huấn luyện (Train): Độ chính xác 93.95\% với giá trị mất mát 0.1542, khoảng cách tổng quát hóa (Generalization Gap) chỉ 0.66\%, cho thấy mô hình không bị quá khớp.
     \vspace{-10pt}
-    \item Lớp cảnh báo tích tụ $CO_2$ cao: Đạt F1-score là $[\dots]$.
-    \vspace{-10pt}
-    \item Lớp phát hiện dị thường môi trường: Đạt F1-score là $[\dots]$.
+    \item Toàn bộ tập dữ liệu: Độ chính xác đạt 93.75\%.
 \end{itemize}
 
-Thời gian suy luận chỉ mất $[\dots]\,\si{\milli\second}$ cho mỗi chu kỳ hoàn toàn không ảnh hưởng đến các tác vụ thời gian thực khác trong FreeRTOS.
+Thời gian suy luận ước tính chỉ $\approx \SI{8.2}{\milli\second}$ cho mỗi chu kỳ suy luận \SI{2000}{\milli\second}, tương đương khoảng 0.41\% thời gian CPU, hoàn toàn không ảnh hưởng đến các tác vụ thời gian thực khác trong FreeRTOS.
 
 \subsection{Đánh giá hiệu năng truyền thông}
 Để kiểm tra độ tin cậy của giao thức MQTT qua mạng Wi-Fi và máy chủ môi giới đám mây, nhóm thực hiện đo đạc độ trễ phản hồi vòng tròn (Round-Trip Time - RTT) từ Sensor Node phát lên Broker và trạm CYD nhận được thông báo tại các điều kiện cự ly vật lý khác nhau.

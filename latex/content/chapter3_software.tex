@@ -94,30 +94,57 @@ Tất cả các chủ đề MQTT của hệ thống đều tuân thủ cấu tr�
 
 \subsection{Thiết kế và triển khai mô hình học máy nhúng TinyML trên ESP32-S3}
 
-\subsubsection{Bài toán giám sát thông minh và phát hiện bất thường vi khí hậu}
-Nếu chỉ áp dụng phương pháp so sánh ngưỡng tĩnh (Threshold-based), hệ thống rất dễ đưa ra cảnh báo trễ hoặc sinh cảnh báo giả (false alarm) khi có sự biến động tức thời (chẳng hạn như có người vừa thở gần cảm biến hoặc cửa mở thoáng trong vài giây). Để giải quyết triệt để, hệ thống triển khai mô hình học máy nhúng \textbf{TinyML} chạy suy luận cục bộ tại biên:
+\subsubsection{Bài toán giám sát thông minh và cảnh báo sớm vi khí hậu}
+Nếu chỉ áp dụng phương pháp so sánh ngưỡng tĩnh (Threshold-based), hệ thống chỉ phản ứng khi điều kiện bất lợi đã xảy ra và rất dễ sinh cảnh báo giả (false alarm) khi có biến động tức thời (chẳng hạn như có người vừa thở gần cảm biến hoặc cửa mở thoáng trong vài giây). Để khắc phục, hệ thống triển khai mô hình học máy nhúng \textbf{TinyML} chạy suy luận cục bộ tại biên, dự báo sớm trạng thái sinh lý của cây tại thời điểm $t + 15$ phút:
 \begin{itemize}[label=-]
-    \item \textbf{Đầu vào mô hình (Feature Vector)}: Vector đặc trưng gồm 5 chiều chuẩn hóa: nhiệt độ hiện tại ($T$), độ ẩm không khí ($RH$), nồng độ $CO_2$, đạo hàm tốc độ biến thiên nhiệt độ ($dT/dt$) và đạo hàm tốc độ biến thiên nồng độ khí ($dCO_2/dt$) trong cửa sổ thời gian 60 giây.
+    \item \textbf{Đầu vào mô hình (Feature Vector)}: Vector đặc trưng gồm 8 chiều, được chuẩn hóa bằng StandardScaler theo công thức $z = (x - \mu)/\sigma$ với giá trị trung bình $\mu$ và độ lệch chuẩn $\sigma$ lấy từ tập huấn luyện:
+    \begin{itemize}[label=-]
+        \vspace{-10pt}
+        \item Các đại lượng tức thời: nồng độ $CO_2$ (\si{ppm}), nhiệt độ $T$ (\si{\celsius}), độ ẩm không khí $RH$ (\%) và áp suất thiếu hụt hơi nước $VPD$ (\si{\kilo\pascal}).
+        \vspace{-10pt}
+        \item Các đại lượng biến thiên trong 5 phút: \texttt{co2\_diff\_5m}, \texttt{temp\_diff\_5m} và \texttt{rh\_diff\_5m}, được tính từ bộ đệm lịch sử có cửa sổ \SI{300}{\second}, bước lưu \SI{10}{\second} và sức chứa 32 mẫu.
+        \vspace{-10pt}
+        \item Cờ ban ngày \texttt{is\_daytime}: lấy từ thời gian NTP theo múi giờ UTC+7, nhận giá trị 1 trong khoảng [06:00, 18:00); khi chưa đồng bộ NTP mặc định bằng 1.
+    \end{itemize}
     \vspace{-10pt}
-    \item \textbf{Phân loại trạng thái vi khí hậu}: Mô hình phân lớp thành 4 trạng thái vận hành:
+    \item \textbf{Tính toán VPD trên thiết bị}: $VPD$ được tự tính từ nhiệt độ và độ ẩm theo công thức
+    $SVP = 0.61078\, e^{\frac{17.27\,T}{T + 237.3}}$ và $VPD = \max\left(0,\ SVP\left(1 - \frac{RH}{100}\right)\right)$.
+    \vspace{-10pt}
+    \item \textbf{Phân loại trạng thái vi khí hậu}: Mô hình phân lớp thành 5 nhãn cảnh báo, xếp theo mức độ ưu tiên sinh lý từ 1 đến 4 (mặc định 0):
     \begin{enumerate}
-        \item \textit{Trạng thái 0 (Optimal/Normal)}: Vi khí hậu nằm trong khoảng lý tưởng cho quang hợp.
-        \item \textit{Trạng thái 1 (Heat Stress Hazard)}: Nhiệt độ tăng nhanh kết hợp độ ẩm giảm sâu, đe dọa làm héo lá non.
-        \item \textit{Trạng thái 2 (High $CO_2$ Accumulation)}: Nồng độ $CO_2$ tích tụ cao vượt ngưỡng an toàn sinh học do hệ thống thông gió gặp sự cố.
-        \item \textit{Trạng thái 3 (Sensor Drift / Anomaly)}: Sai lệch bất thường giữa các thông số, nghi ngờ cảm biến bị bám bụi hoặc lỗi phần cứng.
+        \item \textit{Nhãn 0 (\texttt{OPTIMAL})}: Vi khí hậu và nồng độ $CO_2$ nằm trong ngưỡng an toàn.
+        \vspace{-10pt}
+        \item \textit{Nhãn 1 (\texttt{STOMATAL\_CLOSURE})}: $T > \SI{30}{\celsius}$ hoặc $VPD > \SI{1.6}{\kilo\pascal}$, nguy cơ cây đóng khí khổng, ngừng quang hợp.
+        \vspace{-10pt}
+        \item \textit{Nhãn 2 (\texttt{FUNGAL\_RISK})}: $RH > 88\%$ hoặc $VPD < \SI{0.4}{\kilo\pascal}$, nguy cơ phát sinh nấm bệnh.
+        \vspace{-10pt}
+        \item \textit{Nhãn 3 (\texttt{CO2\_STARVATION})}: Ban ngày, $VPD \leq \SI{1.6}{\kilo\pascal}$ và $CO_2 < \SI{350}{ppm}$, thiếu hụt $CO_2$ cho quang hợp.
+        \vspace{-10pt}
+        \item \textit{Nhãn 4 (\texttt{CO2\_EXCESS})}: $CO_2 > \SI{1500}{ppm}$ vào ban ngày hoặc $CO_2 > \SI{800}{ppm}$ vào ban đêm, $CO_2$ tích tụ quá mức do thông gió kém.
     \end{enumerate}
 \end{itemize}
 
-\subsubsection{Kiến trúc mạng nơ-ron và kỹ thuật lượng tử hóa INT8}
-Mô hình được xây dựng trên nền tảng TensorFlow/Keras với cấu trúc mạng nơ-ron truyền thẳng (Multi-Layer Perceptron - MLP) nhỏ gọn gồm: tầng đầu vào (5 nơ-ron), hai tầng ẩn Fully-Connected (16 nơ-ron và 8 nơ-ron với hàm kích hoạt ReLU), và tầng đầu ra Softmax (4 nơ-ron).
+\subsubsection{Kiến trúc mạng nơ-ron và triển khai trên ESP32-S3}
+Mô hình được xây dựng trên nền tảng TensorFlow/Keras với cấu trúc mạng nơ-ron truyền thẳng (Multi-Layer Perceptron - MLP) gồm khoảng 38.000 tham số: tầng đầu vào (8 nơ-ron), bốn tầng ẩn Fully-Connected lần lượt 192, 128, 64 và 32 nơ-ron với hàm kích hoạt ReLU (ba tầng ẩn đầu có Batch Normalization đi kèm), và tầng đầu ra Softmax (5 nơ-ron).
 
-Để đưa mô hình lên vi điều khiển ESP32-S3 với kích thước bộ nhớ hạn chế:
+Quá trình huấn luyện được thực hiện như sau:
 \begin{itemize}[label=-]
-    \item \textbf{Lượng tử hóa sau huấn luyện (Post-Training Quantization - INT8)}: Chuyển đổi toàn bộ trọng số (weights) và các phép tính kích hoạt từ dấu phẩy động 32-bit (FP32) sang số nguyên có dấu 8-bit (INT8). Kỹ thuật này giảm kích thước mô hình xuống hơn 75\% (từ $\approx \SI{115}{\kilo\byte}$ xuống chỉ còn $\approx \SI{28}{\kilo\byte}$ Flash), trong khi độ chính xác suy luận thực tế suy giảm không đáng kể ($< 0.5\%$).
+    \item \textbf{Tập dữ liệu}: Tổng cộng 45.637 mẫu, ghép từ 70\% dữ liệu nhà kính thực tế và 30\% dữ liệu thời tiết TP.HCM (Open-Meteo), chia Train/Test theo tỷ lệ 70/30 (31.945 mẫu huấn luyện và 13.692 mẫu kiểm thử).
     \vspace{-10pt}
-    \item \textbf{Tăng tốc phần cứng với ESP-NN}: Khi biên dịch với TensorFlow Lite for Microcontrollers (TFLM), hệ thống kích hoạt thư viện tăng tốc \textbf{ESP-NN} do Espressif tối ưu riêng cho tập lệnh Vector của nhân Xtensa LX7. Các phép nhân ma trận tích lũy được xử lý song song trên nhiều byte cùng một chu kỳ xung nhịp, rút ngắn thời gian suy luận xuống mức kỷ lục $\approx \SI{12.4}{\milli\second}$.
+    \item \textbf{Siêu tham số}: Bộ tối ưu Adam với tốc độ học 0.0025, hàm mất mát \texttt{sparse\_\allowbreak categorical\_\allowbreak crossentropy} kết hợp trọng số lớp được làm mịn ($w^{0.35}$) để giảm mất cân bằng dữ liệu, tối đa 200 epochs với batch size 64.
     \vspace{-10pt}
-    \item \textbf{Cấp phát bộ nhớ Tensor Arena}: Vùng nhớ làm việc phục vụ tính toán các lớp nơ-ron được cấp phát tĩnh trong Internal SRAM với dung lượng chỉ $\approx \SI{18}{\kilo\byte}$, triệt tiêu hoàn toàn nguy cơ phân mảnh bộ nhớ heap trong quá trình chạy lâu dài.
+    \item \textbf{Chống quá khớp}: Sử dụng EarlyStopping (theo dõi \texttt{val\_loss}, patience 45, khôi phục trọng số tốt nhất) và ReduceLROnPlateau (hệ số 0.5, patience 7, tốc độ học tối thiểu $10^{-6}$).
+\end{itemize}
+
+Để đưa mô hình lên vi điều khiển ESP32-S3:
+\begin{itemize}[label=-]
+    \item \textbf{Thư viện suy luận}: Mô hình được chuyển sang định dạng TensorFlow Lite và chạy bằng TensorFlow Lite for Microcontrollers thông qua thư viện \texttt{Chirale\_\allowbreak TensorFlowLite} trên PlatformIO.
+    \vspace{-10pt}
+    \item \textbf{Phiên bản nhúng}: Firmware hiện nhúng bản FP32 nguyên bản (căn lề 16 byte) với kích thước 152.028 byte ($\approx \SI{148.46}{\kilo\byte}$) Flash. Bản lượng tử hóa INT8 có kích thước chỉ 43.080 byte ($\approx \SI{42.07}{\kilo\byte}$) và là hướng tối ưu tiếp theo khi cần tiết kiệm bộ nhớ.
+    \vspace{-10pt}
+    \item \textbf{Cấp phát bộ nhớ Tensor Arena}: Vùng nhớ làm việc \SI{32}{\kilo\byte} được cấp phát tĩnh (ngoài stack), triệt tiêu nguy cơ phân mảnh bộ nhớ heap trong quá trình chạy lâu dài.
+    \vspace{-10pt}
+    \item \textbf{Chu kỳ suy luận}: Mô hình được gọi trong \texttt{TelemetryTask} (stack 12.288 byte) mỗi \SI{2000}{\milli\second}, chỉ khi dữ liệu $CO_2$ và nhiệt độ/độ ẩm đều hợp lệ và còn mới. Thời gian suy luận ước tính $\approx \SI{8.2}{\milli\second}$; mã nhãn đầu ra được cập nhật lên giao diện và bật cờ bất thường khi nhãn khác 0.
 \end{itemize}
 
 \subsection{Thiết kế giao diện Dashboard sử dụng LVGL}

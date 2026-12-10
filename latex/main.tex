@@ -105,11 +105,10 @@
 \input{content/chapter5_conclusion}
 \clearpage
 \appendix
-\section{Biên bản họp nhóm}
-\label{sec:meetings}
-\input{content/meetings/meeting1}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\input{content/video}
 \clearpage
-\input{content/meetings/meeting2}
-\clearpage
-\input{content/meetings/meeting3}
+\include{content/meetings/meeting1}
+\include{content/meetings/meeting2}
+\include{content/meetings/meeting3}
 \end{document}
