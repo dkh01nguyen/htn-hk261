@@ -116,15 +116,15 @@ Kết quả thực nghiệm cho thấy Node cảm biến đảm bảo biên đ�
 \subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng}
 Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R đạt được các chỉ số vận hành mượt mà và trực quan:
 \begin{itemize}[label=-]
-    \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ $[\dots]$ FPS đến $[\dots]$ FPS. Đồ thị nhiệt độ $[\dots]$ giây và các đồng hồ đo độ ẩm, $CO_2$ dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình.
+    \item \textbf{Tốc độ khung hình (Frame Rate)}: Đạt ổn định từ 20 FPS đến 30 FPS. Đồ thị nhiệt độ 90 giây và các đồng hồ đo độ ẩm, $CO_2$ dịch chuyển liên tục mà không xuất hiện hiện tượng giật cục hay xé hình.
     \vspace{-10pt}
     \item \textbf{Mức độ chiếm dụng bộ nhớ trên CYD}:
     \begin{itemize}[label=-]
         \vspace{-10pt}
-        \item Bộ nhớ Flash: $[\dots]$\,kB (chiếm khoảng $[\dots]$\% phân vùng firmware).
+        \item Bộ nhớ Flash: 1205.6\,kB (chiếm khoảng 94.2\% phân vùng firmware).
         \vspace{-10pt}
-        \item Bộ nhớ RAM Heap: Vận hành ổn định với mức tiêu thụ xấp xỉ $[\dots]\,\si{\kilo\byte}$ SRAM trên tổng số $[\dots]\,\si{\kilo\byte}$, không phát sinh hiện tượng rò rỉ bộ nhớ sau $[\dots]$ giờ chạy liên tục.
+        \item Bộ nhớ RAM Heap: Vận hành ổn định với mức tiêu thụ xấp xỉ 101\,\si{\kilo\byte} SRAM trên tổng số 320\,\si{\kilo\byte}.
     \end{itemize}
     \vspace{-10pt}
-    \item \textbf{Đồng bộ màn hình Cloud Web Dashboard}: Dữ liệu vi khí hậu và nhật ký sự cố được hiển thị đồng thời trên Cloud Web Dashboard với độ trễ trễ mạng so với màn hình cục bộ CYD dưới $[\dots]\,\si{\milli\second}$.
+    \item \textbf{Đồng bộ màn hình Cloud Web Dashboard}: Dữ liệu vi khí hậu và nhật ký sự cố được hiển thị đồng thời trên Cloud Web Dashboard với độ trễ mạng so với màn hình cục bộ CYD dưới 100\,\si{\milli\second}.
 \end{itemize}
