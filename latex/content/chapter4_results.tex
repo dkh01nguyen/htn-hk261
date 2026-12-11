@@ -40,34 +40,78 @@ Mô hình MLP dự báo sớm trạng thái vi khí hậu được chuyển đ�
 Thời gian suy luận ước tính chỉ $\approx \SI{8.2}{\milli\second}$ cho mỗi chu kỳ suy luận \SI{2000}{\milli\second}, tương đương khoảng 0.41\% thời gian CPU, hoàn toàn không ảnh hưởng đến các tác vụ thời gian thực khác trong FreeRTOS.
 
 \subsection{Đánh giá hiệu năng truyền thông}
-Để kiểm tra độ tin cậy của giao thức MQTT qua mạng Wi-Fi và máy chủ môi giới đám mây, nhóm thực hiện đo đạc độ trễ phản hồi vòng tròn (Round-Trip Time - RTT) từ Sensor Node phát lên Broker và trạm CYD nhận được thông báo tại các điều kiện cự ly vật lý khác nhau.
+Trong phạm vi thực nghiệm hiện tại, nhóm tập trung đánh giá chất lượng liên kết vô tuyến Wi-Fi giữa Node cảm biến ESP32-S3 và điểm truy cập (Router AP) thông qua chỉ số cường độ tín hiệu thu được (RSSI -- Received Signal Strength Indicator), thay vì đo trực tiếp độ trễ vòng tròn (RTT) hay tỉ lệ mất gói đầu-cuối. Khi Node ESP32-S3 hoạt động ở chế độ Station (STA) kết nối vào Router AP, giá trị RSSI của thiết bị khách được theo dõi trực tiếp bằng công cụ tích hợp trên trang quản trị của Router thông qua điện thoại ở bốn kịch bản khoảng cách và vật cản khác nhau: trực diện tại \SI{3}{\meter}, qua 1 lớp kính tại \SI{3}{\meter}, qua 1 lớp tường tại \SI{5}{\meter} và qua 1 lớp tường tại \SI{7}{\meter}.
 
-Bảng~\ref{tab:mqtt_performance} thể hiện kết quả kiểm tra với $[\dots]$ gói tin telemetry phát liên tục ở mức QoS 0 và QoS 1.
+Hình~\ref{fig:rssi_scenarios} trình bày chuỗi biến thiên RSSI theo thời gian (đơn vị dBm) thu được từ công cụ của Router cho cả bốn kịch bản, trong đó đường nét đứt màu đỏ tại mức $-70\,\text{dBm}$ biểu thị ngưỡng tín hiệu yếu (\textit{Weak signal level}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{picture/rssi/direct_3m.jpg}
+        \caption{Trực diện (Line-of-Sight) tại \SI{3}{\meter}}
+        \label{fig:rssi_direct_3m}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{picture/rssi/1_glass_layer_3m.jpg}
+        \caption{Qua 1 lớp kính tại \SI{3}{\meter}}
+        \label{fig:rssi_glass_3m}
+    \end{subfigure}
+
+    \vspace{0.4cm}
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{picture/rssi/1_wall_layer_5m.jpg}
+        \caption{Qua 1 lớp tường tại \SI{5}{\meter}}
+        \label{fig:rssi_wall_5m}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{picture/rssi/1_wall_layer_7m.jpg}
+        \caption{Qua 1 lớp tường tại \SI{7}{\meter}}
+        \label{fig:rssi_wall_7m}
+    \end{subfigure}
+    \caption{Biểu đồ RSSI theo thời gian giữa ESP32-S3 và Router AP ở bốn kịch bản thử nghiệm}
+    \label{fig:rssi_scenarios}
+\end{figure}
+
+Từ các biểu đồ quan sát được, kết quả đo RSSI cho từng kịch bản được tổng hợp trong Bảng~\ref{tab:rssi_performance} và phân tích chi tiết như sau:
+\begin{itemize}[label=-]
+    \item \textbf{Trực diện tại \SI{3}{\meter}} (Hình~\ref{fig:rssi_direct_3m}): Cường độ tín hiệu rất mạnh và ổn định, chủ yếu duy trì trong khoảng $-38$ đến $-43\,\text{dBm}$ (dao động chung $-36$ đến $-45\,\text{dBm}$), cao hơn nhiều so với ngưỡng $-70\,\text{dBm}$. Điểm tụt đột ngột xuống $-80\,\text{dBm}$ gần cuối đồ thị xảy ra do có người hoặc vật cản tạm thời đi ngang qua đường truyền trong quá trình đo, sau đó tín hiệu nhanh chóng hồi phục trở lại mức ổn định.
+    \vspace{-10pt}
+    \item \textbf{Qua 1 lớp kính tại \SI{3}{\meter}} (Hình~\ref{fig:rssi_glass_3m}): Sau giai đoạn dao động ngắn ban đầu (xuống mức $-55$ đến $-61\,\text{dBm}$), RSSI ổn định rõ rệt quanh giá trị $-51$ đến $-52\,\text{dBm}$. So với kịch bản trực diện ở cùng cự ly \SI{3}{\meter}, lớp kính gây suy hao khoảng $8$ đến $13\,\text{dB}$ nhưng chất lượng sóng vẫn ở mức tốt và an toàn.
+    \vspace{-10pt}
+    \item \textbf{Qua 1 lớp tường tại \SI{5}{\meter}} (Hình~\ref{fig:rssi_wall_5m}): Tín hiệu suy giảm thêm khi vừa tăng khoảng cách vừa đi xuyên tường, duy trì ổn định trong khoảng $-61$ đến $-67\,\text{dBm}$ (tập trung quanh $-62$ đến $-65\,\text{dBm}$). Mức này vẫn nằm hoàn toàn phía trên ngưỡng $-70\,\text{dBm}$, đủ biên độ tin cậy cho truyền tải dữ liệu telemetry.
+    \vspace{-10pt}
+    \item \textbf{Qua 1 lớp tường tại \SI{7}{\meter}} (Hình~\ref{fig:rssi_wall_7m}): Trong phần lớn thời gian đo, RSSI giảm xuống dưới ngưỡng cảnh báo tín hiệu yếu ($-70\,\text{dBm}$), dao động quanh $-72$ đến $-76\,\text{dBm}$ (vùng tô đỏ trên giao diện Router). Phần tín hiệu nhô lên mức $-67$ đến $-69\,\text{dBm}$ ở đoạn cuối biểu đồ tương ứng với thời điểm di chuyển thiết bị lại gần hoặc mở cửa để kết thúc phép đo.
+\end{itemize}
 
 \begin{table}[htbp]
     \centering
-    \caption{Đánh giá hiệu năng liên lạc MQTT qua Wi-Fi theo cự ly và vật cản}
-    \label{tab:mqtt_performance}
+    \caption{Tổng hợp kết quả đo RSSI giữa ESP32-S3 và Router AP theo cự ly và vật cản}
+    \label{tab:rssi_performance}
     \begin{adjustbox}{width=1\textwidth,center=\textwidth}
-    \begin{tabular}{|c|c|c|c|c|}
+    \begin{tabular}{|c|c|c|>{\raggedright\arraybackslash}m{6.2cm}|}
         \hline
-        \textbf{Khoảng cách (m)} & \textbf{Vật cản môi trường} & \textbf{Độ trễ TB RTT (ms)} & \textbf{Mất gói (gói/[\dots])} & \textbf{Tỉ lệ tin cậy (\%)} \\
+        \textbf{Khoảng cách} & \textbf{Vật cản} & \textbf{Dải RSSI ổn định (dBm)} & \textbf{Đánh giá so với ngưỡng $-70\,\text{dBm}$} \\
         \hline
-        $[\dots]$ & Trực diện (Line-of-Sight) & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
+        \SI{3}{\meter} & Không có (trực diện) & $-38$ đến $-43$ & Tín hiệu rất mạnh (có 1 điểm nhiễu thoáng qua xuống $-80\,\text{dBm}$ do người/vật đi ngang). \\
         \hline
-        $[\dots]$ & Qua 1 lớp kính ban công   & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
+        \SI{3}{\meter} & 1 lớp kính & $-51$ đến $-52$ & Tín hiệu tốt, ổn định, cao hơn ngưỡng yếu khoảng $18$--$19\,\text{dB}$. \\
         \hline
-        $[\dots]$ & Qua 1 tường gạch \SI{10}{\centi\meter} & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
+        \SI{5}{\meter} & 1 lớp tường & $-61$ đến $-67$ & Tín hiệu khá, duy trì hoàn toàn trên ngưỡng $-70\,\text{dBm}$. \\
         \hline
-        $[\dots]$ & Qua 2 tường gạch          & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
-        \hline
-        $[\dots]$ & Ngoài vườn có tán cây rậm & $[\dots]$ & $[\dots]$ & $[\dots]$\% \\
+        \SI{7}{\meter} & 1 lớp tường & $-72$ đến $-76$ & Tín hiệu yếu, phần lớn nằm dưới ngưỡng $-70\,\text{dBm}$ (chỉ tăng khi kết thúc đo). \\
         \hline
     \end{tabular}
     \end{adjustbox}
 \end{table}
 
-Nhờ cơ chế truyền dẫn qua giao thức TCP/IP của MQTT, tỉ lệ mất dữ liệu luôn được kiểm soát dưới $[\dots]\%$. Khi ngắt cưỡng bức kết nối Wi-Fi, thuật toán Exponential Backoff tích hợp trên vi điều khiển giúp thiết bị tự động khôi phục kết nối MQTT trong vòng chưa đầy $[\dots]\,\si{\second}$ ngay sau khi có lại sóng mạng.
+Kết quả thực nghiệm cho thấy Node cảm biến đảm bảo biên độ tín hiệu Wi-Fi ổn định khi đặt trong phạm vi tới \SI{5}{\meter} qua 1 lớp tường hoặc \SI{3}{\meter} qua 1 lớp kính; khi bố trí xa hơn (\SI{7}{\meter} qua tường), tín hiệu rơi vào vùng yếu dưới $-70\,\text{dBm}$ và cần cân nhắc vị trí đặt Router AP phù hợp. Về mặt phần mềm, giao thức MQTT vận hành trên nền TCP/IP kết hợp hàng đợi gửi gói tin ở mức QoS~1 và bộ đệm \textit{outbox} trên ESP32-S3 giúp hạn chế thất thoát bản tin khi suy hao đường truyền ngắn hạn. Khi xảy ra gián đoạn sóng tạm thời (tương tự hiện tượng che chắn đột ngột ở Hình~\ref{fig:rssi_direct_3m}) hoặc mất kết nối Wi-Fi, firmware kích hoạt cơ chế tự động kết nối lại Wi-Fi theo chu kỳ (\SI{10}{\second}), tự động thiết lập lại phiên MQTT sau mỗi \SI{5}{\second} và đồng bộ trạng thái trực tuyến qua bản tin \textit{Last Will and Testament} (LWT), giúp hệ thống nhanh chóng khôi phục truyền thông ngay khi vùng phủ sóng ổn định trở lại.
 
 \subsection{Đánh giá hiệu năng đồ họa và giao diện người dùng}
 Giao diện người dùng trên trạm hiển thị trung tâm ESP32-3248S035R đạt được các chỉ số vận hành mượt mà và trực quan:
